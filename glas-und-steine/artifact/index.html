@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glas & Steine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a calm planning tool for two people, warm but tidy
+   IDEA a preserving jar on a riverbank: stones, pebbles and sand behind frosted glass
+   PICTURE the jar of the week, filled with drawn stones by planned hours; the board of four trays
+   COLOUR river teal ground field, slate stones, warm pebble, sand ochre, coral for actions
+   TYPE Figtree 800 for titles and numbers, Figtree for text
+   LAYOUT laptop: title row with mini jar, capture bar, four trays side by side; phone: trays swipe sideways */
+:root{color-scheme:light dark;
+--bg:light-dark(#eaf2f1,#0c1a1d);
+--field:light-dark(#cfe3e0,#12292d);
+--ink:light-dark(#14262a,#e8f1ef);
+--soft:light-dark(#4d6166,#9fb4b2);
+--glass:light-dark(rgba(255,255,255,.62),rgba(22,44,48,.62));
+--glass2:light-dark(rgba(255,255,255,.82),rgba(30,58,62,.85));
+--edge:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.14));
+--line:light-dark(rgba(20,38,42,.12),rgba(232,241,239,.12));
+--big:#4f5f6b;--pebble:#9a8268;--sand:#dcb46a;--act:#e8563a;--ok:#2e8b6e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 50% at 8% 0%,color-mix(in srgb,var(--sand) 45%,transparent),transparent 70%),radial-gradient(50% 60% at 100% 20%,color-mix(in srgb,#2f8f8a 40%,transparent),transparent 70%),radial-gradient(70% 50% at 50% 110%,color-mix(in srgb,var(--big) 35%,transparent),transparent 70%),var(--field)}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding:16px max(16px,3vw) 40px}
+.glass{background:var(--glass);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border:1px solid var(--edge);box-shadow:inset 0 1px 0 var(--edge),0 8px 24px rgba(10,30,34,.10)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-bottom:14px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:800}
+.sub{color:var(--soft);font-size:14px;margin:2px 0 0}
+.grow{flex:1}
+nav{display:flex;gap:4px;padding:4px;border-radius:999px}
+nav a{padding:9px 16px;border-radius:999px;text-decoration:none;color:var(--ink);font-weight:600;font-size:15px;min-height:44px;display:flex;align-items:center;gap:6px}
+nav a[aria-current=true]{background:var(--glass2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.badge{font-size:12px;background:var(--act);color:#fff;border-radius:999px;padding:1px 7px}
+.mini{display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:18px;text-decoration:none;color:var(--ink)}
+.mini svg{width:34px;height:44px}
+.mini b{font-size:20px;font-weight:800;display:block;line-height:1}
+.mini span{font-size:13px;color:var(--soft)}
+.cap{display:flex;gap:8px;align-items:center;padding:8px;border-radius:999px;margin-bottom:10px}
+.cap input{flex:1;border:0;background:transparent;font-size:17px;padding:10px 12px;outline:none;min-height:44px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.round{width:46px;height:46px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;flex:none}
+.go{background:var(--act);color:#fff}
+.mic{background:var(--glass2)}
+.mic.on{background:var(--act);color:#fff;animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--act) 25%,transparent)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 12px;font-size:14px;color:var(--soft)}
+.bar select{border:1px solid var(--line);background:var(--glass2);border-radius:12px;padding:8px 10px;min-height:40px;font-size:15px}
+.status{margin-left:auto}
+.note{padding:10px 14px;border-radius:14px;font-size:14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note button{margin-left:auto}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;align-items:start}
+.tray{border-radius:26px;padding:14px;min-height:360px;transition:outline-color .15s;outline:2px dashed transparent;outline-offset:-6px}
+.tray.over{outline-color:var(--act)}
+.tray h2{font-size:17px;margin:0;display:flex;align-items:center;gap:8px}
+.tray h2 small{margin-left:auto;color:var(--soft);font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+.tray p{margin:2px 0 10px;font-size:13px;color:var(--soft)}
+.card{display:block;width:100%;text-align:left;border:1px solid var(--edge);background:var(--glass2);border-radius:16px;padding:10px 12px;margin-bottom:8px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card:hover{transform:translateY(-1px)}
+.card.done .t{text-decoration:line-through;color:var(--soft)}
+.card .t{font-weight:600;display:block;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:13px;color:var(--soft);margin-top:4px}
+.sort{display:flex;gap:4px;margin-top:8px}
+.sort span{font-size:12px;border-radius:999px;padding:4px 9px;border:1px solid var(--line);font-weight:600}
+.empty{font-size:14px;color:var(--soft);padding:18px 6px;text-align:center}
+.glasview{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
+.panel{border-radius:26px;padding:18px}
+.week{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.week b{font-size:22px;font-weight:800}
+.nb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--glass2);cursor:pointer;font-size:18px}
+.fig{position:relative;min-height:380px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:grid;gap:10px;margin-top:8px}
+.lrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:15px}
+.lrow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--act) 14%,var(--glass2));font-size:15px;margin:12px 0}
+.list{display:grid;gap:6px;margin-top:8px}
+.ev{display:flex;justify-content:space-between;gap:10px;font-size:15px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ev span:last-child{color:var(--soft);white-space:nowrap}
+.btn{border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:700;cursor:pointer;background:var(--glass2);border:1px solid var(--line)}
+.btn.p{background:var(--act);color:#fff;border-color:var(--act)}
+.btn.d{color:var(--act)}
+.btn:disabled{opacity:.5;cursor:default}
+h3{font-size:17px;margin:16px 0 4px}
+dialog{border:0;padding:0;border-radius:28px;width:min(560px,calc(100% - 24px));max-height:calc(100% - 24px);color:var(--ink)}
+dialog::backdrop{background:rgba(8,20,22,.35);backdrop-filter:blur(4px)}
+.dlg{padding:20px;overflow:auto;max-height:calc(100vh - 24px)}
+.dlg label{display:block;font-size:13px;color:var(--soft);font-weight:600;margin:12px 0 4px}
+.dlg input[type=text],.dlg input[type=email],.dlg input[type=date],.dlg input[type=datetime-local],.dlg input[type=number],.dlg textarea,.dlg select{width:100%;border:1px solid var(--line);background:var(--glass2);border-radius:12px;padding:10px 12px;font-size:16px;min-height:44px}
+.dlg .title{font-size:22px;font-weight:700;border:0;background:transparent;padding:4px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.ck{display:flex;align-items:center;gap:8px;padding:4px 0}
+.ck input{width:20px;height:20px}
+.ck button{margin-left:auto;border:0;background:none;color:var(--soft);cursor:pointer;font-size:18px;min-width:32px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.ok{color:var(--ok);font-weight:600}
+.err{color:var(--act);font-weight:600}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+@media(max-width:900px){.board{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.tray{flex:0 0 min(82vw,360px);scroll-snap-align:start}.glasview{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){header{gap:10px}.mini{order:3}nav{order:4;width:100%}nav a{flex:1;justify-content:center;padding:9px 6px}.cap{border-radius:24px;flex-wrap:wrap}.cap input{flex:1 1 100%}.cap .chips{flex:1}.status{margin-left:0;width:100%}.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.mic.on{animation:none}.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Glas & Steine</h1><p class="sub">Erst die großen Steine, dann die kleinen, zuletzt der Sand.</p></div>
+  <div class="grow"></div>
+  <a class="mini glass" href="#glas" id="mini" aria-label="Diese Woche im Glas"></a>
+  <nav class="glass" aria-label="Ansicht">
+    <a href="#steine" id="nav-steine">Steine <span class="badge" id="inboxBadge" hidden></span></a>
+    <a href="#glas" id="nav-glas">Das Glas</a>
+  </nav>
+</header>
+
+<form class="cap glass" id="capForm" autocomplete="off">
+  <input id="capText" placeholder="Neue Idee, Aufgabe oder Plan …" aria-label="Neue Idee">
+  <div class="chips" id="capSize" role="group" aria-label="Wohin?"></div>
+  <button type="button" class="round mic" id="micBtn" hidden aria-label="Diktieren"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <button class="round go" aria-label="Speichern"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</form>
+
+<div id="notes"></div>
+
+<section id="view-steine">
+  <div class="bar">
+    <select id="fTopic" aria-label="Thema filtern"></select>
+    <select id="fCircle" aria-label="Mit wem filtern"></select>
+    <label><input type="checkbox" id="fDone"> Erledigte zeigen</label>
+    <span class="status" id="status">Verbinde …</span>
+  </div>
+  <div class="board" id="board"></div>
+</section>
+
+<section id="view-glas" hidden>
+  <div class="glasview">
+    <div class="panel glass">
+      <div class="week"><button class="nb" id="wPrev" aria-label="Vorige Woche">‹</button><b id="wTitle"></b><button class="nb" id="wNext" aria-label="Nächste Woche">›</button></div>
+      <div class="sub" id="wRange"></div>
+      <div class="fig" id="jarFig"><svg id="jar" role="img" aria-label="Das Glas dieser Woche"></svg></div>
+    </div>
+    <div class="panel glass">
+      <h3 style="margin-top:0">So voll ist die Woche</h3>
+      <div class="legend" id="legend"></div>
+      <div id="hint"></div>
+      <h3>Große Steine ohne Termin</h3>
+      <div class="list" id="openBig"></div>
+      <h3>Outlook diese Woche</h3>
+      <div id="outlook"></div>
+      <h3>Freie Zeit pro Woche</h3>
+      <div class="bar" style="margin:0"><input type="number" id="capHours" min="5" max="112" step="1" style="width:90px;border:1px solid var(--line);background:var(--glass2);border-radius:12px;padding:8px;font-size:16px"> Stunden – so groß ist euer Glas.</div>
+    </div>
+  </div>
+</section>
+</div>
+
+<dialog id="dlg" class="glass"><form class="dlg" id="dlgForm" method="dialog"></form></dialog>
+
+<script>
+{
+const SIZES=[
+ {k:null,n:"Inbox",s:"Noch nicht einsortiert.",c:"#7c8c90"},
+ {k:"big",n:"Große Steine",one:"Großer Stein",sh:"Groß",s:"Das Wichtigste – kommt zuerst ins Glas.",c:"var(--big)"},
+ {k:"pebble",n:"Kleine Steine",one:"Kleiner Stein",sh:"Klein",s:"Wichtig, aber flexibel.",c:"var(--pebble)"},
+ {k:"sand",n:"Sand",one:"Sand",sh:"Sand",s:"Kleinkram – füllt die Lücken.",c:"var(--sand)"}];
+const TOPICS=["Sport & Vereine","Urlaub & Reisen","Ausbildung & Weiterbildung","Haushalt","Finanzen","Gesundheit","Social Media"];
+const CIRCLES=["Ich","Paar","Familie","Freunde"];
+const MS="Microsoft 365";
+const TZ=Intl.DateTimeFormat().resolvedOptions().timeZone||"Europe/Vienna";
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem("gs:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("gs:"+k,JSON.stringify(v))}catch{}}};
+const pad=n=>String(n).padStart(2,"0");
+const dayStr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseLocal=s=>{if(!s)return null;const m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/);return m?new Date(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)):null};
+const fmtWhen=s=>{const d=parseLocal(s);if(!d)return"";return d.toLocaleString("de-AT",{weekday:"short",day:"numeric",month:"short",...(s.length>10?{hour:"2-digit",minute:"2-digit"}:{})})};
+
+let db=null,user=null,mcp=null,me=null,canWrite=true,local=false;
+let shared=new Map(),priv=new Map(),settings={},names={};
+let capSize=null,weekOff=0,editing=null;
+
+/* ---------- Daten ---------- */
+const all=()=>[...shared.values(),...priv.values()];
+const topics=()=>[...TOPICS,...(settings.topics||[])];
+const circles=()=>[...CIRCLES,...(settings.circles||[])];
+function col(isPriv){return isPriv?db.collection("data/users/"+me):db.collection("items")}
+function saveLocal(){ls.set("items",[...shared.values()]);ls.set("settings",settings)}
+const writing=new Map();
+async function put(item){
+  item.updatedAt=Date.now();
+  const target=item.priv?priv:shared;target.set(item.id,item);render();
+  if(local){saveLocal();return}
+  const prev=writing.get(item.id)||Promise.resolve();
+  const p=prev.then(()=>{const {id,...body}=item;return col(item.priv).doc(id).set(body)}).catch(e=>flash("Speichern fehlgeschlagen: "+(e?.code||e)));
+  writing.set(item.id,p);return p;
+}
+async function remove(item){
+  (item.priv?priv:shared).delete(item.id);render();
+  if(local){saveLocal();return}
+  try{await col(item.priv).doc(item.id).delete()}catch(e){flash("Löschen fehlgeschlagen: "+(e?.code||e))}
+}
+async function saveSettings(){
+  if(local){saveLocal();return}
+  try{await db.doc("settings/main").set(settings)}catch(e){flash("Einstellungen nicht gespeichert: "+(e?.code||e))}
+}
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+async function capture(title,size){
+  title=title.trim();if(!title)return;
+  await put({id:newId(),title,notes:"",size,status:"open",topic:"",circle:"",due:"",start:"",end:"",checklist:[],createdBy:me||"",createdAt:Date.now(),priv:false});
+}
+
+/* ---------- Woche & Glas ---------- */
+function weekRange(off){const n=new Date();const d=new Date(n.getFullYear(),n.getMonth(),n.getDate());const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd+off*7);const e=new Date(d);e.setDate(e.getDate()+7);return[d,e]}
+function weekNo(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)}
+function minutes(it,a,b){const s=parseLocal(it.start);if(!s||it.start.length<11)return 0;let e=parseLocal(it.end);if(!e||e<=s)e=new Date(s.getTime()+36e5);const x=Math.max(s,a),y=Math.min(e,b);return y>x?(y-x)/6e4:0}
+function glass(off){
+  const[a,b]=weekRange(off);const cap=(settings.capHours||30)*60;
+  const L={};for(const z of ["big","pebble","sand"])L[z]={min:0,n:0,open:0};
+  for(const it of all()){if(!it.size)continue;const m=minutes(it,a,b);if(m>0){L[it.size].min+=m;L[it.size].n++}else if(!it.start&&it.status!=="done")L[it.size].open++}
+  return{a,b,cap,L};
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const v=(location.hash||"#steine").slice(1)==="glas"?"glas":"steine";
+  $("view-steine").hidden=v!=="steine";$("view-glas").hidden=v!=="glas";
+  $("nav-steine").setAttribute("aria-current",v==="steine");$("nav-glas").setAttribute("aria-current",v==="glas");
+  const inbox=all().filter(i=>!i.size&&i.status!=="done").length;
+  $("inboxBadge").hidden=!inbox;$("inboxBadge").textContent=inbox;
+  renderMini();renderNotes();
+  if(v==="steine")renderBoard();else renderGlas();
+}
+function renderNotes(){
+  const ex=all().filter(i=>i.example).length;let h="";
+  if(local)h+=`<div class="note glass">Gemeinsamer Speicher ist gerade nicht erreichbar – Einträge bleiben vorerst nur auf diesem Gerät.</div>`;
+  if(!canWrite)h+=`<div class="note glass">Du kannst hier nur lesen. Bitte den Besitzer, dich als Mitwirkende/n einzuladen.</div>`;
+  if(ex&&canWrite)h+=`<div class="note glass">${ex} Beispiel-Einträge zeigen, wie es aussieht. <button class="btn" type="button" id="clearEx">Beispiele entfernen</button></div>`;
+  $("notes").innerHTML=h;
+  $("clearEx")?.addEventListener("click",async()=>{for(const i of all().filter(i=>i.example))await remove(i)});
+}
+function cardHtml(it){
+  const who=it.createdBy&&it.createdBy!==me&&names[it.createdBy]?`von ${esc(names[it.createdBy])}`:"";
+  const meta=[it.topic&&esc(it.topic),it.circle&&"mit "+esc(it.circle),it.start&&esc(fmtWhen(it.start)),it.due&&!it.start&&"fällig "+esc(fmtWhen(it.due)),it.checklist?.length&&`☑ ${it.checklist.filter(c=>c.d).length}/${it.checklist.length}`,it.priv&&"privat",who].filter(Boolean);
+  const sort=!it.size?`<span class="sort">${SIZES.slice(1).map(s=>`<span data-move="${s.k}" style="border-color:${s.c}">→ ${s.sh}</span>`).join("")}</span>`:"";
+  return`<button type="button" class="card${it.status==="done"?" done":""}" draggable="true" data-id="${esc(it.id)}"><span class="t">${esc(it.title)}</span>${meta.length?`<span class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</span>`:""}${sort}</button>`;
+}
+function renderBoard(){
+  const ft=$("fTopic").value,fc=$("fCircle").value,fd=$("fDone").checked;
+  const items=all().filter(i=>(!ft||i.topic===ft)&&(!fc||i.circle===fc)&&(fd||i.status!=="done")).sort((a,b)=>(a.start||"9").localeCompare(b.start||"9")||b.createdAt-a.createdAt);
+  $("board").innerHTML=SIZES.map(s=>{const list=items.filter(i=>(i.size||null)===s.k);
+    return`<section class="tray glass" data-size="${s.k??""}"><h2><span class="dot" style="background:${s.c}"></span>${s.n}<small>${list.length}</small></h2><p>${s.s}</p>${list.map(cardHtml).join("")||`<div class="empty">${s.k?"Hierher ziehen oder in der Inbox einsortieren.":"Alles einsortiert."}</div>`}</section>`}).join("");
+}
+function stoneShapes(W,H,top,bot,kind,count,seed){
+  let s=seed,r=()=>(s=s*16807%2147483647)/2147483647,out="";
+  const h=bot-top;if(h<2)return"";
+  if(kind==="sand"){out+=`<rect x="0" y="${top}" width="${W}" height="${h}" fill="var(--sand)"/>`;for(let i=0;i<h*W/60;i++)out+=`<circle cx="${r()*W}" cy="${top+r()*h}" r="${.8+r()*1.2}" fill="#a9823c" opacity=".45"/>`;return out}
+  const base=kind==="big"?"#4f5f6b":"#9a8268",hi=kind==="big"?"#7d8d98":"#c4ab8c";
+  out+=`<rect x="0" y="${top}" width="${W}" height="${h}" fill="${base}" opacity=".35"/>`;
+  const rad=kind==="big"?Math.min(W/4.2,Math.max(16,h/2.2)):Math.min(W/9,Math.max(7,h/3));
+  const n=Math.max(count,Math.round(W*h/(rad*rad*3.2)));
+  for(let i=0;i<n;i++){const x=r()*W,y=top+rad*.6+r()*Math.max(1,h-rad*1.2),rx=rad*(.75+r()*.45),ry=rx*(.62+r()*.2);
+    out+=`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${base}"/><ellipse cx="${x-rx*.25}" cy="${y-ry*.35}" rx="${rx*.45}" ry="${ry*.3}" fill="${hi}" opacity=".7"/>`}
+  return out;
+}
+function jarSvg(W,H,g,small){
+  const pad=small?2:Math.max(14,W*.08),jw=Math.min(W-pad*2,small?W:H*.62),x0=(W-jw)/2,neck=small?5:Math.max(22,H*.07),y0=neck+4,y1=H-(small?2:8),ih=y1-y0;
+  let fill="",y=y1;const order=[["big",1],["pebble",2],["sand",3]];
+  for(const[k,sd]of order){const f=Math.min(1,g.L[k].min/g.cap);const h=Math.min(y-y0,f*ih);if(h>0){fill+=small?`<rect x="0" y="${y-h}" width="${jw}" height="${h}" fill="var(--${k})"/>`:stoneShapes(jw,H,y-h,y,k,g.L[k].n,sd*977+g.a.getDate());y-=h}}
+  const rr=small?6:Math.min(36,jw*.14);
+  const body=`M0 ${y0} H${jw} V${y1-rr} Q${jw} ${y1} ${jw-rr} ${y1} H${rr} Q0 ${y1} 0 ${y1-rr} Z`;
+  return`<defs><clipPath id="jc${small?1:0}"><path d="${body}"/></clipPath><linearGradient id="jg${small?1:0}" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".25" stop-color="#fff" stop-opacity=".08"/><stop offset=".8" stop-color="#fff" stop-opacity=".03"/><stop offset="1" stop-color="#fff" stop-opacity=".35"/></linearGradient></defs>
+  <g transform="translate(${x0},0)"><rect x="${jw*.08}" y="${y0-neck}" width="${jw*.84}" height="${neck}" rx="${small?2:8}" fill="var(--big)" opacity=".85"/>
+  <path d="${body}" fill="var(--glass2)" opacity=".5"/><g clip-path="url(#jc${small?1:0})">${fill}</g>
+  <path d="${body}" fill="url(#jg${small?1:0})" stroke="var(--edge)" stroke-width="${small?1.5:3}"/>${small?"":`<path d="M${jw*.1} ${y0+20} V${y1-rr-10}" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>`}</g>`;
+}
+function renderMini(){
+  const g=glass(0),used=Object.values(g.L).reduce((s,l)=>s+l.min,0);
+  $("mini").innerHTML=`<svg viewBox="0 0 34 44">${jarSvg(34,44,g,true)}</svg><div><b>${Math.round(used/g.cap*100)} %</b><span>KW ${weekNo(g.a)} verplant</span></div>`;
+}
+const hrs=m=>(Math.round(m/6)/10).toLocaleString("de-AT")+" h";
+function renderGlas(){
+  const g=glass(weekOff);const last=new Date(g.b);last.setDate(last.getDate()-1);
+  $("wTitle").textContent=`KW ${weekNo(g.a)}`+(weekOff===0?" · diese Woche":"");
+  $("wRange").textContent=`${g.a.toLocaleDateString("de-AT",{day:"numeric",month:"long"})} – ${last.toLocaleDateString("de-AT",{day:"numeric",month:"long",year:"numeric"})}`;
+  drawJar();
+  $("legend").innerHTML=SIZES.slice(1).map(s=>{const l=g.L[s.k];return`<div class="lrow"><span class="dot" style="background:${s.c};width:14px;height:14px"></span><span>${s.n}${l.open?` <span class="sub">· ${l.open} ohne Termin</span>`:""}</span><b>${hrs(l.min)}</b></div>`}).join("")+`<div class="lrow"><span class="dot" style="background:transparent;border:2px solid var(--line);width:14px;height:14px"></span><span>Noch frei</span><b>${hrs(Math.max(0,g.cap-g.L.big.min-g.L.pebble.min-g.L.sand.min))}</b></div>`;
+  const openBig=all().filter(i=>i.size==="big"&&!i.start&&i.status!=="done");
+  $("hint").innerHTML=openBig.length&&g.L.sand.n?`<div class="hint">Es ist schon Sand verplant, aber ${openBig.length===1?"ein großer Stein hat":openBig.length+" große Steine haben"} noch keinen Termin. Erst die Steine setzen.</div>`:(g.L.big.min+g.L.pebble.min+g.L.sand.min>g.cap?`<div class="hint">Das Glas läuft über – mehr verplant als freie Zeit da ist.</div>`:"");
+  $("openBig").innerHTML=openBig.map(cardHtml).join("")||`<div class="sub">Alle großen Steine haben einen Platz.</div>`;
+  $("capHours").value=settings.capHours||30;
+  loadOutlook(false);
+}
+function drawJar(){const s=$("jar");const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;s.setAttribute("viewBox",`0 0 ${W} ${H}`);s.innerHTML=jarSvg(W,H,glass(weekOff),false)}
+const jarRO=new ResizeObserver(drawJar);jarRO.observe($("jarFig"));
+
+/* ---------- Outlook ---------- */
+let olState="idle";
+async function loadOutlook(ask){
+  const box=$("outlook");
+  if(!mcp){box.innerHTML=`<div class="sub">Outlook ist in dieser Ansicht nicht verfügbar. Öffne die Seite auf claude.ai mit verbundenem Microsoft-365-Connector.</div>`;return}
+  if(!ask&&!ls.get("olOk",false)){box.innerHTML=`<button class="btn" type="button" id="olLoad">Outlook-Termine anzeigen</button>`;$("olLoad").onclick=()=>loadOutlook(true);return}
+  const[a,b]=weekRange(weekOff);box.innerHTML=`<div class="sub">Lade Termine …</div>`;
+  try{
+    const r=await mcp.callTool(MS,"outlook_calendar_search",{query:"*",afterDateTime:dayStr(a)+"T00:00:00",beforeDateTime:dayStr(b)+"T00:00:00",limit:25,order:"oldest"},{cache:{staleTime:120000,gcTime:600000}});
+    ls.set("olOk",true);
+    const p=r.payload;const list=Array.isArray(p)?p:(p&&typeof p==="object"?(Object.values(p).find(Array.isArray)||[]):[]);
+    const evs=list.filter(e=>e&&e.subject!==undefined);
+    box.innerHTML=evs.length?`<div class="list">${evs.map(e=>`<div class="ev"><span>${esc(e.subject||"(ohne Titel)")}</span><span>${esc(fmtWhen(String(e.start?.dateTime||"").slice(0,16)))}</span></div>`).join("")}</div>`:`<div class="sub">Keine Outlook-Termine in dieser Woche.</div>`;
+  }catch(e){box.innerHTML=`<div class="sub err">${esc(olMsg(e))}</div><button class="btn" type="button" id="olLoad">Erneut versuchen</button>`;$("olLoad").onclick=()=>loadOutlook(true)}
+}
+function olMsg(e){const c=e?.code;return c==="needs_reauth"?"Microsoft 365 neu verbinden: claude.ai → Einstellungen → Connectors.":c==="server_not_connected"?"Microsoft 365 in claude.ai unter Einstellungen → Connectors hinzufügen.":c==="approval_required"||c==="not_in_manifest"?"Outlook-Zugriff wurde für diese Seite nicht erlaubt.":c==="server_unavailable"?"Outlook antwortet gerade nicht – bitte gleich nochmal.":c==="blocked_by_policy"?"Deine Organisation erlaubt das hier nicht.":(e?.message||"Outlook-Fehler")}
+async function toOutlook(it,btn,out){
+  if(!mcp){out.innerHTML=`<span class="err">Outlook ist hier nicht verfügbar.</span>`;return}
+  if(!it.start||it.start.length<11){out.innerHTML=`<span class="err">Bitte zuerst Beginn mit Uhrzeit setzen.</span>`;return}
+  let end=it.end&&it.end>it.start?it.end:(()=>{const d=new Date(parseLocal(it.start).getTime()+36e5);return`${dayStr(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`})();
+  const partner=$("fPartner").value.trim();ls.set("partner",partner);
+  const sz=SIZES.find(s=>s.k===it.size);
+  const body=[[sz?.one,it.topic&&"Thema: "+it.topic,it.circle&&"Mit: "+it.circle].filter(Boolean).join(" · "),it.notes,(it.checklist||[]).map(c=>(c.d?"☑ ":"☐ ")+c.t).join("\n"),"– aus Glas & Steine"].filter(Boolean).join("\n\n");
+  const input={subject:it.title.slice(0,255),body,bodyType:"text",start:{dateTime:it.start+":00",timeZone:TZ},end:{dateTime:end+":00",timeZone:TZ},showAs:"busy"};
+  if(partner&&/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(partner))input.attendees=[{email:partner}];
+  btn.disabled=true;out.textContent="Trage ein …";
+  try{const r=await mcp.callTool(MS,"outlook_create_event",input);const p=r.payload||{};const link=typeof p.webLink==="string"&&p.webLink.startsWith("https://")?p.webLink:"";
+    it.outlook={link,at:Date.now()};if(it.status==="open")it.status="planned";await put(it);
+    out.innerHTML=`<span class="ok">In Outlook eingetragen${input.attendees?" – Einladung verschickt":""}.</span> ${link?`<a href="${esc(link)}" target="_blank" rel="noopener">Termin öffnen</a>`:""}`;
+  }catch(e){out.innerHTML=`<span class="err">${esc(olMsg(e))}</span>${e?.code==="server_unavailable"||e?.code==="upstream_error"?" Prüfe in Outlook, ob der Termin trotzdem angelegt wurde, bevor du es erneut versuchst.":""}`}
+  finally{btn.disabled=false}
+}
+
+/* ---------- Detail-Dialog ---------- */
+function opt(list,val,empty){return`<option value="">${empty}</option>`+list.map(t=>`<option${t===val?" selected":""}>${esc(t)}</option>`).join("")}
+function openItem(id){
+  const it=all().find(i=>i.id===id);if(!it)return;editing={...it,checklist:[...(it.checklist||[])]};
+  const e=editing;
+  $("dlgForm").innerHTML=`<input class="title" type="text" id="fTitle" value="${esc(e.title)}" aria-label="Titel">
+  <label>Wohin?</label><div class="seg" id="fSize">${SIZES.map(s=>`<button type="button" class="chip" data-k="${s.k??""}" aria-pressed="${(e.size||null)===s.k}"><span class="dot" style="background:${s.c}"></span>${s.one||s.n}</button>`).join("")}</div>
+  <div class="two"><div><label for="fTop">Thema</label><select id="fTop">${opt(topics(),e.topic,"Kein Thema")}<option value="__new">+ Neues Thema …</option></select></div>
+  <div><label for="fCir">Mit wem?</label><select id="fCir">${opt(circles(),e.circle,"Offen")}<option value="__new">+ Neuer Kreis …</option></select></div></div>
+  <label for="fNotes">Notizen</label><textarea id="fNotes" rows="4">${esc(e.notes)}</textarea>
+  <label>Checkliste</label><div id="fCk"></div><input type="text" id="fCkNew" placeholder="Neuer Punkt, Enter zum Hinzufügen">
+  <div class="two"><div><label for="fStart">Beginn</label><input type="datetime-local" id="fStart" value="${esc(e.start)}"></div><div><label for="fEnd">Ende</label><input type="datetime-local" id="fEnd" value="${esc(e.end)}"></div></div>
+  <div class="two"><div><label for="fDue">Fällig am</label><input type="date" id="fDue" value="${esc(e.due)}"></div><div><label for="fStatus">Status</label><select id="fStatus">${[["open","Offen"],["planned","Geplant"],["done","Erledigt"]].map(([k,n])=>`<option value="${k}"${e.status===k?" selected":""}>${n}</option>`).join("")}</select></div></div>
+  <label class="ck"><input type="checkbox" id="fPriv"${e.priv?" checked":""}${local?" disabled":""}> Nur für mich (privat)</label>
+  <h3>Outlook</h3><label for="fPartner">Einladen (E-Mail, optional)</label><input type="email" id="fPartner" value="${esc(ls.get("partner",""))}" placeholder="eva@beispiel.at">
+  <div class="row"><button type="button" class="btn" id="fOl">In Outlook eintragen</button><span id="fOlOut">${e.outlook?`<span class="ok">Schon eingetragen.</span> ${e.outlook.link?`<a href="${esc(e.outlook.link)}" target="_blank" rel="noopener">Termin öffnen</a>`:""}`:""}</span></div>
+  <div class="row"><button type="button" class="btn d" id="fDel">Löschen</button><span class="grow"></span><button type="button" class="btn" value="cancel" id="fCancel">Abbrechen</button><button type="submit" class="btn p" id="fSave">Speichern</button></div>`;
+  const ck=()=>{$("fCk").innerHTML=e.checklist.map((c,i)=>`<div class="ck"><input type="checkbox" data-i="${i}"${c.d?" checked":""} id="ck${i}"><label for="ck${i}" style="margin:0;color:var(--ink);font-size:16px;font-weight:400">${esc(c.t)}</label><button type="button" data-del="${i}" aria-label="Punkt löschen">×</button></div>`).join("")};ck();
+  $("fCk").onclick=ev=>{const d=ev.target.dataset;if(d.del!==undefined){e.checklist.splice(+d.del,1);ck()}else if(d.i!==undefined){e.checklist[+d.i].d=ev.target.checked}};
+  $("fCkNew").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();const t=ev.target.value.trim();if(t){e.checklist.push({t,d:false});ev.target.value="";ck()}}};
+  $("fSize").onclick=ev=>{const b=ev.target.closest("[data-k]");if(!b)return;e.size=b.dataset.k||null;for(const x of $("fSize").children)x.setAttribute("aria-pressed",x===b)};
+  for(const[sel,key,list]of[["fTop","topics"],["fCir","circles"]])$(sel).onchange=ev=>{if(ev.target.value!=="__new")return;const n=$(sel)===$("fTop")?"Thema":"Kreis";prompt_(n).then(v=>{v=(v||"").trim();if(!v){ev.target.value="";return}settings[key]=[...(settings[key]||[]),v];saveSettings();ev.target.insertAdjacentHTML("afterbegin",`<option>${esc(v)}</option>`);ev.target.value=v})};
+  $("fStart").onchange=ev=>{if(ev.target.value&&(!$("fEnd").value||$("fEnd").value<=ev.target.value)){const d=new Date(parseLocal(ev.target.value).getTime()+36e5);$("fEnd").value=`${dayStr(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`}};
+  $("fOl").onclick=async()=>{collect();await toOutlook(editing,$("fOl"),$("fOlOut"))};
+  $("fDel").onclick=async()=>{const i=all().find(x=>x.id===e.id);$("dlg").close();if(i)await remove(i)};
+  $("fCancel").onclick=()=>$("dlg").close();
+  $("dlg").showModal();$("fTitle").focus();
+}
+function prompt_(what){return new Promise(res=>{const box=document.createElement("div");box.className="row";box.innerHTML=`<input type="text" id="pIn" placeholder="${what} benennen" style="flex:1"><button type="button" class="btn p" id="pOk">Hinzufügen</button>`;$("dlgForm").querySelector("h3").before(box);$("pIn").focus();const done=v=>{box.remove();res(v)};$("pOk").onclick=()=>done($("pIn").value);$("pIn").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();done($("pIn").value)}}})}
+function collect(){const e=editing;e.title=$("fTitle").value.trim()||e.title;e.notes=$("fNotes").value;e.topic=$("fTop").value.replace("__new","");e.circle=$("fCir").value.replace("__new","");e.start=$("fStart").value;e.end=$("fEnd").value;e.due=$("fDue").value;e.status=$("fStatus").value}
+$("dlgForm").addEventListener("submit",async ev=>{ev.preventDefault();collect();const e=editing;const wasPriv=!!all().find(i=>i.id===e.id)?.priv;const nowPriv=$("fPriv").checked&&!local;$("dlg").close();
+  if(wasPriv!==nowPriv){const old=all().find(i=>i.id===e.id);if(old)await remove(old);e.priv=nowPriv}
+  await put(e)});
+
+/* ---------- Ereignisse ---------- */
+$("capSize").innerHTML=SIZES.map(s=>`<button type="button" class="chip" data-k="${s.k??""}" aria-pressed="${s.k===null}"><span class="dot" style="background:${s.c}"></span>${s.k?s.one:"Inbox"}</button>`).join("");
+$("capSize").onclick=ev=>{const b=ev.target.closest("[data-k]");if(!b)return;capSize=b.dataset.k||null;for(const x of $("capSize").children)x.setAttribute("aria-pressed",x===b)};
+$("capForm").onsubmit=ev=>{ev.preventDefault();const t=$("capText").value;$("capText").value="";capture(t,capSize);$("capText").focus()};
+document.addEventListener("click",ev=>{const mv=ev.target.closest("[data-move]");const card=ev.target.closest(".card");if(!card)return;const it=all().find(i=>i.id===card.dataset.id);if(!it)return;
+  if(mv){ev.stopPropagation();put({...it,size:mv.dataset.move})}else openItem(it.id)});
+const board=$("board");
+board.addEventListener("dragstart",ev=>{const c=ev.target.closest(".card");if(c)ev.dataTransfer.setData("text/plain",c.dataset.id)});
+board.addEventListener("dragover",ev=>{const t=ev.target.closest(".tray");if(!t)return;ev.preventDefault();for(const x of board.children)x.classList.toggle("over",x===t)});
+board.addEventListener("dragleave",ev=>{if(!board.contains(ev.relatedTarget))for(const x of board.children)x.classList.remove("over")});
+board.addEventListener("drop",ev=>{ev.preventDefault();const t=ev.target.closest(".tray");for(const x of board.children)x.classList.remove("over");if(!t)return;const it=all().find(i=>i.id===ev.dataTransfer.getData("text/plain"));const k=t.dataset.size||null;if(it&&(it.size||null)!==k)put({...it,size:k})});
+for(const id of ["fTopic","fCircle","fDone"])$(id).addEventListener("change",()=>{ls.set(id,$(id).type==="checkbox"?$(id).checked:$(id).value);render()});
+$("wPrev").onclick=()=>{weekOff--;render()};$("wNext").onclick=()=>{weekOff++;render()};
+$("capHours").onchange=()=>{const v=Math.min(112,Math.max(5,+$("capHours").value||30));if(v!==settings.capHours){settings={...settings,capHours:v};saveSettings();render()}};
+addEventListener("hashchange",render);
+function fillFilters(){$("fTopic").innerHTML=opt(topics(),ls.get("fTopic",""),"Alle Themen");$("fCircle").innerHTML=opt(circles(),ls.get("fCircle",""),"Alle");$("fDone").checked=ls.get("fDone",false)}
+let flashT;function flash(t){$("status").textContent=t;clearTimeout(flashT);flashT=setTimeout(()=>$("status").textContent=local?"Nur auf diesem Gerät":"Gemeinsam gespeichert",5000)}
+
+/* ---------- Start ---------- */
+fillFilters();
+shared=new Map(ls.get("items",[]).map(i=>[i.id,i]));settings=ls.get("settings",{});
+render();
+(async()=>{
+  const c=window.claude;
+  const [d,u,m,dict,desk]=await Promise.all(["db","user","mcp","dictation","desktop"].map(n=>c?.use?c.use(n).catch(()=>null):Promise.resolve(null)));
+  db=d;user=u;mcp=m;
+  if(dict){const mb=$("micBtn");mb.hidden=false;let on=false;
+    dict.onFinal(({text})=>{$("capText").value=($("capText").value+" "+text).trim()});
+    dict.onPartial(({text})=>{$("capText").placeholder=text||"Ich höre zu …"});
+    dict.onState(({state})=>{on=state==="listening";mb.classList.toggle("on",on);if(!on)$("capText").placeholder="Neue Idee, Aufgabe oder Plan …"});
+    mb.onclick=()=>{if(on){dict.stop().catch(()=>{})}else dict.start().catch(e=>{if(e?.code==="not_granted")mb.hidden=true})}}
+  if(desk?.install){try{const st=await desk.install.state();if(st==="available"||st==="installed"){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=st==="installed"?"Als App öffnen":"Als Desktop-App installieren";b.onclick=()=>st==="installed"?desk.install.open?.():desk.install.request();$("status").after(b)}}catch{}}
+  if(!db){local=true;$("status").textContent="Nur auf diesem Gerät";render();return}
+  shared=new Map();
+  me=user?await user.id().catch(()=>null):null;
+  if(user){const w=await user.can("data.write").catch(()=>null);canWrite=w!==false}
+  let timer=setTimeout(()=>{$("status").textContent="Daten noch nicht erreichbar – zeige den letzten Stand."},10000);
+  const done=()=>{clearTimeout(timer);$("status").textContent="Gemeinsam gespeichert"};
+  db.collection("items").onSnapshot(s=>{shared=new Map(s.docs.map(x=>[x.id,{...x.data(),id:x.id,priv:false}]));if(!s.metadata.fromCache)done();resolveNames();render()},e=>{clearTimeout(timer);flash("Verbindung verloren ("+e.code+")")});
+  db.doc("settings/main").onSnapshot(s=>{settings=s.exists?{...s.data()}:{};fillFilters();render()},()=>{});
+  if(me)db.collection("data/users/"+me).onSnapshot(s=>{priv=new Map(s.docs.map(x=>[x.id,{...x.data(),id:x.id,priv:true}]));render()},()=>{});
+})();
+async function resolveNames(){if(!user?.profiles)return;const ids=[...new Set([...shared.values()].map(i=>i.createdBy).filter(x=>x&&x!==me&&!(x in names)))];if(!ids.length)return;try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";render()}catch{}}
+}
+</script>
+</body>
+</html>
