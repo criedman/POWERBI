@@ -88,7 +88,7 @@ Jede Idee wird einsortiert nach:
 
 ## Vorgehen
 1. Datenmodell + Backend-API + Auth  ← **Grundgerüst steht (`backend/`)**
-2. iOS/iPadOS-App: Inbox, Buckets, Detailansicht
+2. iOS/iPadOS-App: Inbox, Buckets, Detailansicht  ← **Gerüst steht (`ios/`)**
 3. Outlook-Anbindung über Graph (Termin erzeugen, dann lesen und synchronisieren)
 4. Glas-Planungsansicht
 5. Web-App/PWA für Windows

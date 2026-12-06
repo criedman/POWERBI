@@ -6,7 +6,7 @@ Ziel und Anforderungen stehen in [`GOAL.md`](GOAL.md).
 | Teil | Stand |
 |---|---|
 | `backend/` – REST-API (Node.js 22, TypeScript, Fastify, PostgreSQL) | Grundgerüst steht, getestet |
-| iOS/iPadOS-App (SwiftUI, Liquid Glass) | offen |
+| `ios/` – iPhone/iPad-App (SwiftUI, Liquid Glass) | Gerüst steht; Logik getestet, Oberfläche ungetestet (braucht Apple-Gerät) |
 | Web-App/PWA für Windows | offen |
 
 ## Backend starten

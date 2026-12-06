@@ -1,0 +1,72 @@
+name: Glas & Steine
+
+on:
+  push:
+    paths:
+      - "glas-und-steine/**"
+      - ".github/workflows/glas-und-steine.yml"
+  workflow_dispatch:
+    inputs:
+      build_ios_app:
+        description: "iOS-App zusätzlich auf einem macOS-Runner bauen (kostet macOS-Minuten)"
+        type: boolean
+        default: false
+
+jobs:
+  backend:
+    name: Backend-Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: glas
+          POSTGRES_PASSWORD: glas
+          POSTGRES_DB: glas_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U glas" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: glas-und-steine/backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: glas-und-steine/backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://glas:glas@localhost:5432/glas_test
+
+  app-logic:
+    name: App-Logik (Swift auf Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    defaults:
+      run:
+        working-directory: glas-und-steine/ios
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift build
+      - run: swift test
+
+  ios-app:
+    name: iOS-App bauen (macOS)
+    if: github.event_name == 'workflow_dispatch' && inputs.build_ios_app
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: glas-und-steine/ios/GlasUndSteine.swiftpm
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version
+      - run: xcodebuild -list
+      - run: >
+          xcodebuild build
+          -scheme "Glas & Steine"
+          -destination "generic/platform=iOS Simulator"
+          CODE_SIGNING_ALLOWED=NO
