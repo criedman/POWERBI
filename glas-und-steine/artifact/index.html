@@ -25,6 +25,7 @@
 --big:#4f5f6b;--pebble:#9a8268;--sand:#dcb46a;--act:#e8563a;--ok:#2e8b6e}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 50% at 8% 0%,color-mix(in srgb,var(--sand) 45%,transparent),transparent 70%),radial-gradient(50% 60% at 100% 20%,color-mix(in srgb,#2f8f8a 40%,transparent),transparent 70%),radial-gradient(70% 50% at 50% 110%,color-mix(in srgb,var(--big) 35%,transparent),transparent 70%),var(--field)}
@@ -73,6 +74,26 @@ nav a[aria-current=true]{background:var(--glass2);box-shadow:0 1px 4px rgba(0,0,
 .sort{display:flex;gap:4px;margin-top:8px}
 .sort span{font-size:12px;border-radius:999px;padding:4px 9px;border:1px solid var(--line);font-weight:600}
 .empty{font-size:14px;color:var(--soft);padding:18px 6px;text-align:center}
+.prog{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);margin-top:6px}
+.prog i{flex:1;height:6px;border-radius:3px;background:var(--line);overflow:hidden;display:block}
+.prog i b{display:block;height:100%;background:var(--ok);border-radius:3px}
+.todogrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.todogrid h2{font-size:17px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.todogrid h2 small{margin-left:auto;color:var(--soft);font-weight:600;font-size:14px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.trow:last-child{border-bottom:0}
+.trow input[type=checkbox]{width:22px;height:22px;margin:1px 0 0;accent-color:var(--ok)}
+.trow .tx{overflow-wrap:anywhere}
+.trow.done .tx{text-decoration:line-through;color:var(--soft)}
+.trow .x{border:0;background:none;color:var(--soft);font-size:20px;cursor:pointer;min-width:32px;min-height:32px}
+.from{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:13px;color:var(--soft);margin-top:2px}
+.from a{cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.new{background:var(--act);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;font-weight:700}
+.cap select{border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:8px 12px;min-height:44px;font-size:15px;font-weight:600}
+.subrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:4px 0}
+.subrow input[type=checkbox]{width:20px;height:20px}
+.subrow select{min-height:36px!important;padding:4px 8px!important;font-size:14px!important;width:auto!important}
+.subrow button{border:0;background:none;color:var(--soft);cursor:pointer;font-size:18px;min-width:32px}
 .glasview{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px}
 .panel{border-radius:26px;padding:18px}
 .week{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -121,6 +142,7 @@ a{color:inherit}
   <a class="mini glass" href="#glas" id="mini" aria-label="Diese Woche im Glas"></a>
   <nav class="glass" aria-label="Ansicht">
     <a href="#steine" id="nav-steine">Steine <span class="badge" id="inboxBadge" hidden></span></a>
+    <a href="#todos" id="nav-todos">To-dos <span class="badge" id="todoBadge" hidden></span></a>
     <a href="#glas" id="nav-glas">Das Glas</a>
   </nav>
 </header>
@@ -142,6 +164,15 @@ a{color:inherit}
     <span class="status" id="status">Verbinde …</span>
   </div>
   <div class="board" id="board"></div>
+</section>
+
+<section id="view-todos" hidden>
+  <form class="cap glass" id="todoForm" autocomplete="off">
+    <input id="todoText" placeholder="Was ist zu tun? z. B. Milch mitnehmen" aria-label="Neue Aufgabe">
+    <select id="todoWho" aria-label="Für wen?"></select>
+    <button class="round go" aria-label="Aufgabe hinzufügen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+  </form>
+  <div class="todogrid" id="todoList"></div>
 </section>
 
 <section id="view-glas" hidden>
@@ -188,7 +219,7 @@ const parseLocal=s=>{if(!s)return null;const m=s.match(/^(\d{4})-(\d{2})-(\d{2})
 const fmtWhen=s=>{const d=parseLocal(s);if(!d)return"";return d.toLocaleString("de-AT",{weekday:"short",day:"numeric",month:"short",...(s.length>10?{hour:"2-digit",minute:"2-digit"}:{})})};
 
 let db=null,user=null,mcp=null,me=null,canWrite=true,local=false;
-let shared=new Map(),priv=new Map(),settings={},names={};
+let shared=new Map(),priv=new Map(),settings={},names={},todos=new Map(),people=new Map();
 let capSize=null,weekOff=0,editing=null;
 
 /* ---------- Daten ---------- */
@@ -211,6 +242,24 @@ async function remove(item){
   if(local){saveLocal();return}
   try{await col(item.priv).doc(item.id).delete()}catch(e){flash("Löschen fehlgeschlagen: "+(e?.code||e))}
 }
+async function putTodo(t){
+  todos.set(t.id,t);render();
+  if(local){ls.set("todos",[...todos.values()]);return}
+  const prev=writing.get("t:"+t.id)||Promise.resolve();
+  const p=prev.then(()=>{const {id,...body}=t;return db.collection("todos").doc(id).set(body)}).catch(e=>flash("Speichern fehlgeschlagen: "+(e?.code||e)));
+  writing.set("t:"+t.id,p);return p;
+}
+async function removeTodo(t){
+  todos.delete(t.id);render();
+  if(local){ls.set("todos",[...todos.values()]);return}
+  try{await db.collection("todos").doc(t.id).delete()}catch(e){flash("Löschen fehlgeschlagen: "+(e?.code||e))}
+}
+/* Personen: alle, die die App geöffnet haben, plus alle, die irgendwo genannt sind */
+function peopleIds(){const ids=new Set([me,...people.keys()]);for(const t of todos.values()){ids.add(t.from);ids.add(t.to)}for(const i of all())for(const c of i.checklist||[])ids.add(c.who);return[...ids].filter(Boolean)}
+const pname=id=>id===me?"mich":(names[id]||"Jemand");
+function whoOpts(sel,allLabel){return`<option value="">${allLabel}</option>`+peopleIds().map(id=>`<option value="${esc(id)}"${id===sel?" selected":""}>${id===me?"Mich":esc(names[id]||"Jemand")}</option>`).join("")}
+/* alle offenen Teilschritte aus Steinen als To-dos */
+function subtasks(){const out=[];for(const it of all()){if(it.status==="done")continue;(it.checklist||[]).forEach((c,i)=>out.push({sub:true,item:it,i,t:c.t,d:!!c.d,who:c.who||""}))}return out}
 async function saveSettings(){
   if(local){saveLocal();return}
   try{await db.doc("settings/main").set(settings)}catch(e){flash("Einstellungen nicht gespeichert: "+(e?.code||e))}
@@ -234,27 +283,31 @@ function glass(off){
 
 /* ---------- Render ---------- */
 function render(){
-  const v=(location.hash||"#steine").slice(1)==="glas"?"glas":"steine";
-  $("view-steine").hidden=v!=="steine";$("view-glas").hidden=v!=="glas";
-  $("nav-steine").setAttribute("aria-current",v==="steine");$("nav-glas").setAttribute("aria-current",v==="glas");
+  const h=(location.hash||"#steine").slice(1);const v=["glas","todos"].includes(h)?h:"steine";
+  for(const x of ["steine","todos","glas"]){$("view-"+x).hidden=v!==x;$("nav-"+x).setAttribute("aria-current",v===x)}
+  $("capForm").hidden=v==="todos";
+  const mine=me?[...todos.values()].filter(t=>!t.done&&t.to===me).length+subtasks().filter(x=>!x.d&&x.who===me).length:0;
+  $("todoBadge").hidden=!mine;$("todoBadge").textContent=mine;
   const inbox=all().filter(i=>!i.size&&i.status!=="done").length;
   $("inboxBadge").hidden=!inbox;$("inboxBadge").textContent=inbox;
   renderMini();renderNotes();
-  if(v==="steine")renderBoard();else renderGlas();
+  if(v==="steine")renderBoard();else if(v==="todos")renderTodos();else renderGlas();
 }
 function renderNotes(){
-  const ex=all().filter(i=>i.example).length;let h="";
+  const ex=all().filter(i=>i.example).length+[...todos.values()].filter(t=>t.example).length;let h="";
   if(local)h+=`<div class="note glass">Gemeinsamer Speicher ist gerade nicht erreichbar – Einträge bleiben vorerst nur auf diesem Gerät.</div>`;
   if(!canWrite)h+=`<div class="note glass">Du kannst hier nur lesen. Bitte den Besitzer, dich als Mitwirkende/n einzuladen.</div>`;
   if(ex&&canWrite)h+=`<div class="note glass">${ex} Beispiel-Einträge zeigen, wie es aussieht. <button class="btn" type="button" id="clearEx">Beispiele entfernen</button></div>`;
   $("notes").innerHTML=h;
-  $("clearEx")?.addEventListener("click",async()=>{for(const i of all().filter(i=>i.example))await remove(i)});
+  $("clearEx")?.addEventListener("click",async()=>{for(const i of all().filter(i=>i.example))await remove(i);for(const t of [...todos.values()].filter(t=>t.example))await removeTodo(t)});
 }
 function cardHtml(it){
   const who=it.createdBy&&it.createdBy!==me&&names[it.createdBy]?`von ${esc(names[it.createdBy])}`:"";
-  const meta=[it.topic&&esc(it.topic),it.circle&&"mit "+esc(it.circle),it.start&&esc(fmtWhen(it.start)),it.due&&!it.start&&"fällig "+esc(fmtWhen(it.due)),it.checklist?.length&&`☑ ${it.checklist.filter(c=>c.d).length}/${it.checklist.length}`,it.priv&&"privat",who].filter(Boolean);
+  const meta=[it.topic&&esc(it.topic),it.circle&&"mit "+esc(it.circle),it.start&&esc(fmtWhen(it.start)),it.due&&!it.start&&"fällig "+esc(fmtWhen(it.due)),it.priv&&"privat",who].filter(Boolean);
   const sort=!it.size?`<span class="sort">${SIZES.slice(1).map(s=>`<span data-move="${s.k}" style="border-color:${s.c}">→ ${s.sh}</span>`).join("")}</span>`:"";
-  return`<button type="button" class="card${it.status==="done"?" done":""}" draggable="true" data-id="${esc(it.id)}"><span class="t">${esc(it.title)}</span>${meta.length?`<span class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</span>`:""}${sort}</button>`;
+  const cl=it.checklist||[],dn=cl.filter(c=>c.d).length,nx=cl.find(c=>!c.d);
+  const prog=cl.length?`<span class="prog"><i><b style="width:${Math.round(dn/cl.length*100)}%"></b></i>${dn}/${cl.length} Teilschritte</span>${nx?`<span class="meta"><span>Als Nächstes: ${esc(nx.t)}${nx.who?" ("+esc(pname(nx.who))+")":""}</span></span>`:""}`:"";
+  return`<button type="button" class="card${it.status==="done"?" done":""}" draggable="true" data-id="${esc(it.id)}"><span class="t">${esc(it.title)}</span>${meta.length?`<span class="meta">${meta.map(m=>`<span>${m}</span>`).join("")}</span>`:""}${prog}${sort}</button>`;
 }
 function renderBoard(){
   const ft=$("fTopic").value,fc=$("fCircle").value,fd=$("fDone").checked;
@@ -284,6 +337,26 @@ function jarSvg(W,H,g,small){
   <g transform="translate(${x0},0)"><rect x="${jw*.08}" y="${y0-neck}" width="${jw*.84}" height="${neck}" rx="${small?2:8}" fill="var(--big)" opacity=".85"/>
   <path d="${body}" fill="var(--glass2)" opacity=".5"/><g clip-path="url(#jc${small?1:0})">${fill}</g>
   <path d="${body}" fill="url(#jg${small?1:0})" stroke="var(--edge)" stroke-width="${small?1.5:3}"/>${small?"":`<path d="M${jw*.1} ${y0+20} V${y1-rr-10}" stroke="#fff" stroke-opacity=".6" stroke-width="5" stroke-linecap="round"/>`}</g>`;
+}
+function renderTodos(){
+  const seen=ls.get("seenTodos",0);
+  $("todoWho").innerHTML=whoOpts($("todoWho").value||ls.get("todoWho",""),"Für alle");
+  const open=[...[...todos.values()].filter(t=>!t.done).sort((a,b)=>b.createdAt-a.createdAt),...subtasks().filter(x=>!x.d)];
+  const row=x=>{
+    if(x.sub)return`<div class="trow"><input type="checkbox" data-sub="${esc(x.item.id)}" data-i="${x.i}" aria-label="Erledigt"><div><div class="tx">${esc(x.t)}</div><div class="from"><a data-open="${esc(x.item.id)}">aus: ${esc(x.item.title)}</a>${x.item.size?`<span>${esc(SIZES.find(s=>s.k===x.item.size)?.one)}</span>`:""}</div></div><span></span></div>`;
+    const isNew=x.from&&x.from!==me&&x.createdAt>seen&&!x.done;
+    const info=[isNew&&`<span class="new">neu</span>`,x.from&&x.from!==me&&`<span>von ${esc(pname(x.from))}</span>`,x.from===me&&x.to&&x.to!==me&&`<span>von mir</span>`,x.done&&x.doneBy&&`<span>erledigt von ${esc(pname(x.doneBy))}</span>`].filter(Boolean).join("");
+    return`<div class="trow${x.done?" done":""}"><input type="checkbox" data-todo="${esc(x.id)}"${x.done?" checked":""} aria-label="Erledigt"><div><div class="tx">${esc(x.t)}</div>${info?`<div class="from">${info}</div>`:""}</div><button type="button" class="x" data-deltodo="${esc(x.id)}" aria-label="Aufgabe löschen">×</button></div>`};
+  const to=x=>x.sub?x.who:(x.to||"");
+  const groups=[];
+  if(me)groups.push(["Für mich",open.filter(x=>to(x)===me),"Nichts zu tun – genieß es."]);
+  for(const id of peopleIds().filter(id=>id!==me))groups.push(["Für "+(names[id]||"Jemand"),open.filter(x=>to(x)===id),"Alles erledigt."]);
+  groups.push(["Für alle",open.filter(x=>!to(x)),"Keine offenen Aufgaben."]);
+  const done=[...todos.values()].filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,15);
+  $("todoList").innerHTML=groups.map(([t,l,e])=>`<section class="panel glass"><h2>${esc(t)}<small>${l.length}</small></h2>${l.map(row).join("")||`<div class="empty">${e}</div>`}</section>`).join("")+
+    (done.length?`<section class="panel glass"><h2>Erledigt<small>${done.length}</small></h2>${done.map(row).join("")}<div class="row" style="margin-top:8px"><button type="button" class="btn" id="clearDone">Erledigte entfernen</button></div></section>`:"");
+  $("clearDone")?.addEventListener("click",async()=>{for(const t of [...todos.values()].filter(t=>t.done))await removeTodo(t)});
+  clearTimeout(renderTodos.t);renderTodos.t=setTimeout(()=>{if(location.hash==="#todos")ls.set("seenTodos",Date.now())},4000);
 }
 function renderMini(){
   const g=glass(0),used=Object.values(g.L).reduce((s,l)=>s+l.min,0);
@@ -348,16 +421,18 @@ function openItem(id){
   <div class="two"><div><label for="fTop">Thema</label><select id="fTop">${opt(topics(),e.topic,"Kein Thema")}<option value="__new">+ Neues Thema …</option></select></div>
   <div><label for="fCir">Mit wem?</label><select id="fCir">${opt(circles(),e.circle,"Offen")}<option value="__new">+ Neuer Kreis …</option></select></div></div>
   <label for="fNotes">Notizen</label><textarea id="fNotes" rows="4">${esc(e.notes)}</textarea>
-  <label>Checkliste</label><div id="fCk"></div><input type="text" id="fCkNew" placeholder="Neuer Punkt, Enter zum Hinzufügen">
+  <label>Teilschritte</label><div id="fCk"></div><div class="subrow" style="grid-template-columns:minmax(0,1fr) auto auto"><input type="text" id="fCkNew" placeholder="Neuer Teilschritt, z. B. Anzahlung überweisen"><select id="fCkWho" aria-label="Wer?">${whoOpts("","Wer?")}</select><button type="button" id="fCkAdd" aria-label="Teilschritt hinzufügen" style="font-size:22px">+</button></div>
   <div class="two"><div><label for="fStart">Beginn</label><input type="datetime-local" id="fStart" value="${esc(e.start)}"></div><div><label for="fEnd">Ende</label><input type="datetime-local" id="fEnd" value="${esc(e.end)}"></div></div>
   <div class="two"><div><label for="fDue">Fällig am</label><input type="date" id="fDue" value="${esc(e.due)}"></div><div><label for="fStatus">Status</label><select id="fStatus">${[["open","Offen"],["planned","Geplant"],["done","Erledigt"]].map(([k,n])=>`<option value="${k}"${e.status===k?" selected":""}>${n}</option>`).join("")}</select></div></div>
   <label class="ck"><input type="checkbox" id="fPriv"${e.priv?" checked":""}${local?" disabled":""}> Nur für mich (privat)</label>
   <h3>Outlook</h3><label for="fPartner">Einladen (E-Mail, optional)</label><input type="email" id="fPartner" value="${esc(ls.get("partner",""))}" placeholder="eva@beispiel.at">
   <div class="row"><button type="button" class="btn" id="fOl">In Outlook eintragen</button><span id="fOlOut">${e.outlook?`<span class="ok">Schon eingetragen.</span> ${e.outlook.link?`<a href="${esc(e.outlook.link)}" target="_blank" rel="noopener">Termin öffnen</a>`:""}`:""}</span></div>
   <div class="row"><button type="button" class="btn d" id="fDel">Löschen</button><span class="grow"></span><button type="button" class="btn" value="cancel" id="fCancel">Abbrechen</button><button type="submit" class="btn p" id="fSave">Speichern</button></div>`;
-  const ck=()=>{$("fCk").innerHTML=e.checklist.map((c,i)=>`<div class="ck"><input type="checkbox" data-i="${i}"${c.d?" checked":""} id="ck${i}"><label for="ck${i}" style="margin:0;color:var(--ink);font-size:16px;font-weight:400">${esc(c.t)}</label><button type="button" data-del="${i}" aria-label="Punkt löschen">×</button></div>`).join("")};ck();
-  $("fCk").onclick=ev=>{const d=ev.target.dataset;if(d.del!==undefined){e.checklist.splice(+d.del,1);ck()}else if(d.i!==undefined){e.checklist[+d.i].d=ev.target.checked}};
-  $("fCkNew").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();const t=ev.target.value.trim();if(t){e.checklist.push({t,d:false});ev.target.value="";ck()}}};
+  const ck=()=>{$("fCk").innerHTML=e.checklist.map((c,i)=>`<div class="subrow"><input type="checkbox" data-i="${i}"${c.d?" checked":""} id="ck${i}"><label for="ck${i}" style="margin:0;color:var(--ink);font-size:16px;font-weight:400${c.d?";text-decoration:line-through":""}">${esc(c.t)}</label><select data-who="${i}" aria-label="Wer?">${whoOpts(c.who||"","Alle")}</select><button type="button" data-del="${i}" aria-label="Teilschritt löschen">×</button></div>`).join("")};ck();
+  $("fCk").onclick=ev=>{const d=ev.target.dataset;if(d.del!==undefined){e.checklist.splice(+d.del,1);ck()}else if(d.i!==undefined){e.checklist[+d.i]={...e.checklist[+d.i],d:ev.target.checked};ck()}};
+  $("fCk").onchange=ev=>{const w=ev.target.dataset.who;if(w!==undefined)e.checklist[+w]={...e.checklist[+w],who:ev.target.value}};
+  const addSub=()=>{const t=$("fCkNew").value.trim();if(t){e.checklist.push({t,d:false,who:$("fCkWho").value});$("fCkNew").value="";ck();$("fCkNew").focus()}};
+  $("fCkNew").onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();addSub()}};$("fCkAdd").onclick=addSub;
   $("fSize").onclick=ev=>{const b=ev.target.closest("[data-k]");if(!b)return;e.size=b.dataset.k||null;for(const x of $("fSize").children)x.setAttribute("aria-pressed",x===b)};
   for(const[sel,key,list]of[["fTop","topics"],["fCir","circles"]])$(sel).onchange=ev=>{if(ev.target.value!=="__new")return;const n=$(sel)===$("fTop")?"Thema":"Kreis";prompt_(n).then(v=>{v=(v||"").trim();if(!v){ev.target.value="";return}settings[key]=[...(settings[key]||[]),v];saveSettings();ev.target.insertAdjacentHTML("afterbegin",`<option>${esc(v)}</option>`);ev.target.value=v})};
   $("fStart").onchange=ev=>{if(ev.target.value&&(!$("fEnd").value||$("fEnd").value<=ev.target.value)){const d=new Date(parseLocal(ev.target.value).getTime()+36e5);$("fEnd").value=`${dayStr(d)}T${pad(d.getHours())}:${pad(d.getMinutes())}`}};
@@ -387,12 +462,18 @@ for(const id of ["fTopic","fCircle","fDone"])$(id).addEventListener("change",()=
 $("wPrev").onclick=()=>{weekOff--;render()};$("wNext").onclick=()=>{weekOff++;render()};
 $("capHours").onchange=()=>{const v=Math.min(112,Math.max(5,+$("capHours").value||30));if(v!==settings.capHours){settings={...settings,capHours:v};saveSettings();render()}};
 addEventListener("hashchange",render);
+$("todoForm").onsubmit=ev=>{ev.preventDefault();const t=$("todoText").value.trim();if(!t)return;const to=$("todoWho").value;ls.set("todoWho",to);$("todoText").value="";
+  putTodo({id:newId(),t,to,from:me||"",done:false,createdAt:Date.now()});$("todoText").focus()};
+$("todoList").addEventListener("change",ev=>{const d=ev.target.dataset;
+  if(d.todo){const t=todos.get(d.todo);if(t)putTodo({...t,done:ev.target.checked,doneAt:Date.now(),doneBy:me||""})}
+  else if(d.sub){const it=all().find(i=>i.id===d.sub);if(!it)return;const cl=[...(it.checklist||[])];cl[+d.i]={...cl[+d.i],d:ev.target.checked,doneBy:me||""};put({...it,checklist:cl})}});
+$("todoList").addEventListener("click",ev=>{const del=ev.target.closest("[data-deltodo]");if(del){const t=todos.get(del.dataset.deltodo);if(t)removeTodo(t);return}const o=ev.target.closest("[data-open]");if(o)openItem(o.dataset.open)});
 function fillFilters(){$("fTopic").innerHTML=opt(topics(),ls.get("fTopic",""),"Alle Themen");$("fCircle").innerHTML=opt(circles(),ls.get("fCircle",""),"Alle");$("fDone").checked=ls.get("fDone",false)}
 let flashT;function flash(t){$("status").textContent=t;clearTimeout(flashT);flashT=setTimeout(()=>$("status").textContent=local?"Nur auf diesem Gerät":"Gemeinsam gespeichert",5000)}
 
 /* ---------- Start ---------- */
 fillFilters();
-shared=new Map(ls.get("items",[]).map(i=>[i.id,i]));settings=ls.get("settings",{});
+shared=new Map(ls.get("items",[]).map(i=>[i.id,i]));settings=ls.get("settings",{});todos=new Map(ls.get("todos",[]).map(t=>[t.id,t]));
 render();
 (async()=>{
   const c=window.claude;
@@ -405,16 +486,21 @@ render();
     mb.onclick=()=>{if(on){dict.stop().catch(()=>{})}else dict.start().catch(e=>{if(e?.code==="not_granted")mb.hidden=true})}}
   if(desk?.install){try{const st=await desk.install.state();if(st==="available"||st==="installed"){const b=document.createElement("button");b.className="btn";b.type="button";b.textContent=st==="installed"?"Als App öffnen":"Als Desktop-App installieren";b.onclick=()=>st==="installed"?desk.install.open?.():desk.install.request();$("status").after(b)}}catch{}}
   if(!db){local=true;$("status").textContent="Nur auf diesem Gerät";render();return}
-  shared=new Map();
+  shared=new Map();todos=new Map();
   me=user?await user.id().catch(()=>null):null;
   if(user){const w=await user.can("data.write").catch(()=>null);canWrite=w!==false}
   let timer=setTimeout(()=>{$("status").textContent="Daten noch nicht erreichbar – zeige den letzten Stand."},10000);
   const done=()=>{clearTimeout(timer);$("status").textContent="Gemeinsam gespeichert"};
   db.collection("items").onSnapshot(s=>{shared=new Map(s.docs.map(x=>[x.id,{...x.data(),id:x.id,priv:false}]));if(!s.metadata.fromCache)done();resolveNames();render()},e=>{clearTimeout(timer);flash("Verbindung verloren ("+e.code+")")});
   db.doc("settings/main").onSnapshot(s=>{settings=s.exists?{...s.data()}:{};fillFilters();render()},()=>{});
+  db.collection("todos").onSnapshot(s=>{todos=new Map(s.docs.map(x=>[x.id,{...x.data(),id:x.id}]));resolveNames();render()},()=>{});
+  let joined=false;
+  db.collection("people").onSnapshot(s=>{people=new Map(s.docs.map(x=>[x.id,x.data()]));
+    if(me&&canWrite&&!joined&&!s.metadata.fromCache&&!people.has(me)){joined=true;db.collection("people").doc(me).set({joinedAt:Date.now()}).catch(()=>{})}
+    resolveNames();render()},()=>{});
   if(me)db.collection("data/users/"+me).onSnapshot(s=>{priv=new Map(s.docs.map(x=>[x.id,{...x.data(),id:x.id,priv:true}]));render()},()=>{});
 })();
-async function resolveNames(){if(!user?.profiles)return;const ids=[...new Set([...shared.values()].map(i=>i.createdBy).filter(x=>x&&x!==me&&!(x in names)))];if(!ids.length)return;try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";render()}catch{}}
+async function resolveNames(){if(!user?.profiles)return;const ids=[...new Set([...[...shared.values()].map(i=>i.createdBy),...peopleIds()].filter(x=>x&&x!==me&&!(x in names)))];if(!ids.length)return;try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";render()}catch{}}
 }
 </script>
 </body>
