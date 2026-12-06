@@ -70,6 +70,11 @@ h1{font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.025em;margin
 .bar{display:flex;gap:8px;align-items:center;padding:6px;border-radius:999px;margin-bottom:12px}
 .bar input[type=text],.bar input:not([type]){flex:1;border:0;background:transparent;font-size:17px;padding:0 12px;height:44px;outline:none}
 .bar select,.bar input[type=date]{height:40px;border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:0 12px;font-size:15px;font-weight:600;flex:none;max-width:44%}
+.datepill{position:relative;height:40px;border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:0 12px;font-size:15px;font-weight:600;flex:none;display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;overflow:hidden}
+.datepill::before{content:"";width:16px;height:16px;flex:none;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linecap=%27round%27%3E%3Crect x=%273%27 y=%275%27 width=%2718%27 height=%2716%27 rx=%273%27/%3E%3Cpath d=%27M3 10h18M8 3v4M16 3v4%27/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272.2%27 stroke-linecap=%27round%27%3E%3Crect x=%273%27 y=%275%27 width=%2718%27 height=%2716%27 rx=%273%27/%3E%3Cpath d=%27M3 10h18M8 3v4M16 3v4%27/%3E%3C/svg%3E") center/contain no-repeat}
+.datepill.empty-date span{color:var(--soft)}
+.datepill input{position:absolute;inset:0;width:100%!important;max-width:none!important;height:100%!important;opacity:0;cursor:pointer;border:0;padding:0}
+.datepill:focus-within{outline:3px solid var(--act);outline-offset:2px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{height:36px;border:1px solid var(--line);background:var(--glass2);border-radius:999px;padding:0 12px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -215,8 +220,8 @@ h1{font-size:34px}
 #todoForm{border-radius:24px;flex-wrap:wrap}
 #todoForm input:not([type]){flex:1 1 calc(100% - 60px);height:44px;order:0}
 #todoForm .go{order:1}
-#todoForm select,#todoForm input[type=date]{order:2;max-width:none;flex:1 1 0;padding:0 6px 0 10px;font-size:14px;height:40px}
-#todoForm select,#todoForm input[type=date]{width:0}
+#todoForm select,#todoForm .datepill{order:2;max-width:none;flex:1 1 0;padding:0 6px 0 10px;font-size:14px;height:40px}
+#todoForm select,#todoForm .datepill{width:0}
 .two{grid-template-columns:minmax(0,1fr)}
 dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max-height:92dvh}
 .dlg{padding-bottom:calc(22px + var(--sab));max-height:92dvh}
@@ -269,7 +274,7 @@ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max
     <form class="bar glass" id="todoForm" autocomplete="off">
       <input id="todoText" placeholder="Was ist zu tun?" aria-label="Neue Aufgabe">
       <select id="todoWho" aria-label="Für wen?"></select>
-      <input type="date" id="todoDue" aria-label="Fällig am">
+      <label class="datepill" id="todoDuePill"><span id="todoDueTxt">Datum</span><input type="date" id="todoDue" aria-label="Fällig am"></label>
       <select id="todoRep" aria-label="Wiederholen"><option value="">Einmal</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option><option value="monthly">Monatlich</option></select>
       <button class="round go" aria-label="Aufgabe hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
@@ -688,8 +693,10 @@ document.addEventListener("change",ev=>{const d=ev.target.dataset;if(ev.target.c
   else if(d.meal!==undefined){const key=dayStr(weekRange(weekOff)[0]);const days={...(meals.get(key)?.days||{})};const v=ev.target.value.trim();if((days[d.meal]||"")!==v){days[d.meal]=v;delete days.example;saveMeal(key,days)}}});
 $("capForm").onsubmit=ev=>{ev.preventDefault();const t=$("capText").value.trim();if(!t)return;$("capText").value="";save("items",{id:newId(),title:t,notes:"",size:capSize,status:"open",topic:"",circle:"",due:"",start:"",end:"",checklist:[],createdBy:me||"",createdAt:Date.now(),priv:false});toast(capSize?`Als ${SIZES.find(s=>s.k===capSize).one} gespeichert`:"In der Inbox gespeichert – unter Steine einsortieren",{label:"Öffnen",fn:()=>location.hash="#steine"})};
 $("todoForm").onsubmit=ev=>{ev.preventDefault();const t=$("todoText").value.trim();if(!t)return;const to=$("todoWho").value,rep=$("todoRep").value;ls.set("todoWho",to);
-  save("todos",{id:newId(),t,to,from:me||"",due:$("todoDue").value||(rep?today():""),rep,done:false,createdAt:Date.now()});$("todoText").value="";$("todoDue").value="";$("todoRep").value="";$("todoText").focus();
+  save("todos",{id:newId(),t,to,from:me||"",due:$("todoDue").value||(rep?today():""),rep,done:false,createdAt:Date.now()});$("todoText").value="";$("todoDue").value="";dueTxt();$("todoRep").value="";$("todoText").focus();
   if(to&&to!==me)toast(`An ${pname(to)} geschickt`)};
+function dueTxt(){const v=$("todoDue").value;$("todoDueTxt").textContent=v?fmtWhen(v):"Datum";$("todoDuePill").classList.toggle("empty-date",!v)}
+$("todoDue").addEventListener("input",dueTxt);$("todoDue").addEventListener("change",dueTxt);$("todoDue").addEventListener("click",ev=>{try{ev.target.showPicker()}catch{}});dueTxt();
 $("shopForm").onsubmit=ev=>{ev.preventDefault();addShop($("shopText").value);$("shopText").value="";$("shopText").focus()};
 $("searchBtn").onclick=openSearch;
 addEventListener("keydown",ev=>{if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==="k"){ev.preventDefault();openSearch()}});
