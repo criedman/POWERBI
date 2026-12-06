@@ -200,8 +200,15 @@ h1{font-size:clamp(30px,4vw,42px);line-height:1.05;letter-spacing:-.025em;margin
 .ent{font-size:13px;line-height:1.3;padding:6px 8px;border-radius:10px;background:var(--glass2);border-left:3px solid var(--c,var(--faint));cursor:pointer;overflow-wrap:anywhere}
 .ent small{display:block;color:var(--soft);font-weight:600;font-variant-numeric:tabular-nums}
 .ent.ol{border-left-color:#3f7fd8}
-.ent.td{border-left-color:var(--ok)}
+.ent.td{border-left-color:var(--c,var(--ok))}
+.ent[style*="--bg"]{background:color-mix(in srgb,var(--bg) 14%,var(--glass2))}
 .ent.rt{background:transparent;border:1px dashed var(--line);border-left:3px solid var(--c,var(--faint))}
+.ent.rt[style*="--bg"]{background:color-mix(in srgb,var(--bg) 12%,transparent)}
+.fam{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.fam .lead{margin:0 4px 0 0;font-size:14px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid transparent;cursor:pointer;background:var(--sw);box-shadow:0 0 0 1px var(--line)}
+.swatches button[aria-pressed=true]{border-color:var(--ink)}
 .ent.skip{opacity:.55;text-decoration:line-through}
 .rtrow{cursor:pointer;grid-template-columns:14px minmax(0,1fr) auto}
 .rtrow .meta{display:block}
@@ -265,6 +272,8 @@ h1{font-size:34px}
 #todoForm select,#todoForm .datepill{order:2;max-width:none;flex:1 1 0;padding:0 6px 0 10px;font-size:14px;height:40px}
 #todoForm select,#todoForm .datepill{width:0;flex:1 1 28%}
 .two{grid-template-columns:minmax(0,1fr)}
+.swatches{gap:8px}.swatches button{width:34px;height:34px}
+.acts .grow{display:none}.dlg .acts:last-child .btn{flex:1 1 0;justify-content:center;padding:0 10px}
 dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max-height:92dvh}
 .dlg{padding-bottom:calc(22px + var(--sab));max-height:92dvh}
 }
@@ -343,6 +352,7 @@ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max
       <section class="panel glass"><div class="fig" id="jarFig"><svg id="jar" role="img" aria-label="Das Glas dieser Woche"></svg></div></section>
       <section class="panel glass" id="glassInfo"></section>
     </div>
+    <div class="fam" id="fam"></div>
     <div class="days" id="days"></div>
     <section class="panel glass" id="routinePanel" style="margin-top:12px"></section>
   </section>
@@ -432,13 +442,18 @@ async function saveMeal(key,days){meals.set(key,{days});render();if(local){persi
 function errText(e,what){const c=e?.code;return c==="quota_exceeded"?"Speicher voll – bitte Erledigtes aufräumen.":c==="invalid_argument"?`${what} nicht erlaubt – du hast hier nur Leserechte.`:`${what} fehlgeschlagen – bitte nochmal versuchen.`}
 
 /* ---------- Personen ---------- */
-function peopleIds(){const ids=new Set([me,...people.keys()]);for(const t of todos.values()){ids.add(t.from);ids.add(t.to)}for(const i of all())for(const c of i.checklist||[])ids.add(c.who);return[...ids].filter(Boolean)}
+const members=()=>settings.members||[];
+const isMember=id=>String(id).startsWith("m_");
+function peopleIds(){const ids=new Set([me,...people.keys()]);for(const t of todos.values()){ids.add(t.from);ids.add(t.to)}for(const i of all())for(const c of i.checklist||[])ids.add(c.who);for(const r of routines.values())ids.add(r.who);const mids=new Set(members().map(m=>m.id));return[...[...ids].filter(x=>x&&!isMember(x)),...mids]}
+const nm=id=>id===me?(myName||"Ich"):isMember(id)?(members().find(m=>m.id===id)?.name||"Weg"):(names[id]||"");
+const PAL=["#3b78d8","#d9527d","#21968a","#8659cf","#e07b22","#4a9a3c","#c43d3d","#5865c9"];
+function colorOf(id){if(!id)return"";const c=settings.colors?.[id]||members().find(m=>m.id===id)?.color;if(c)return c;const ids=peopleIds();const i=ids.indexOf(id);return PAL[(i<0?hue(id):i)%PAL.length]}
 const first=n=>(n||"").split(/\s+/)[0];
-const pname=id=>id===me?"mich":(first(names[id])||"Jemand");
+const pname=id=>id===me?"mich":(first(nm(id))||"Jemand");
 const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h};
 const initials=n=>(n||"?").split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
-const av=id=>id?`<span class="av" style="--h:${hue(id)}" title="${esc(id===me?(myName||"Ich"):names[id]||"Jemand")}">${esc(initials(id===me?(myName||"Ich"):names[id]||"?"))}</span>`:"";
-function whoOpts(sel,allLabel){return`<option value="">${allLabel}</option>`+peopleIds().map(id=>`<option value="${esc(id)}"${id===sel?" selected":""}>${id===me?"Mich":esc(first(names[id])||"Jemand")}</option>`).join("")}
+const av=id=>id?`<span class="av" style="background:${colorOf(id)}" title="${esc(nm(id)||"Jemand")}">${esc(initials(nm(id)||"?"))}</span>`:"";
+function whoOpts(sel,allLabel){return`<option value="">${allLabel}</option>`+peopleIds().map(id=>`<option value="${esc(id)}"${id===sel?" selected":""}>${id===me?"Mich":esc(first(nm(id))||"Jemand")}</option>`).join("")}
 function subtasks(){const out=[];for(const it of all()){if(it.status==="done")continue;(it.checklist||[]).forEach((c,i)=>{if(!c.d)out.push({sub:true,item:it,i,t:c.t,who:c.who||"",due:it.due||""})})}return out}
 const forMe=x=>!x.done&&(x.sub?x.who===me:x.to===me);
 
@@ -512,7 +527,7 @@ function renderToday(){
   const t=today(),now=new Date();
   const entries=[];
   for(const it of all()){if(String(it.start).slice(0,10)===t&&it.status!=="done")entries.push({time:String(it.start).length>10?it.start.slice(11,16):"",title:it.title,sub:[SIZES.find(s=>s.k===it.size)?.one,it.circle&&"mit "+it.circle].filter(Boolean).join(" · "),id:it.id,c:SIZES.find(s=>s.k===it.size)?.c})}
-  for(const o of occOn(t))if(!o.skipped)entries.push({time:o.time,title:o.r.title,sub:["Standardtermin",o.end&&"bis "+o.end,o.r.who&&(o.r.who===me?"ich":first(names[o.r.who])||"")].filter(Boolean).join(" · "),occ:o.r.id+"|"+t,c:o.r.size?SIZES.find(s=>s.k===o.r.size)?.c:"var(--faint)"});
+  for(const o of occOn(t))if(!o.skipped)entries.push({time:o.time,title:o.r.title,sub:["Standardtermin",o.end&&"bis "+o.end,o.r.who&&(o.r.who===me?"ich":first(nm(o.r.who))||"")].filter(Boolean).join(" · "),occ:o.r.id+"|"+t,c:o.r.who?colorOf(o.r.who):o.r.size?SIZES.find(s=>s.k===o.r.size)?.c:"var(--faint)"});
   if(olWeek.key===dayStr(weekRange(0)[0]))for(const e of olWeek.events)if(e.day===t)entries.push({time:e.time,title:e.subject,sub:"Outlook",ol:true});
   entries.sort((a,b)=>(a.time||"99").localeCompare(b.time||"99"));
   $("todayPlan").innerHTML=`<h2>Heute geplant<small>${entries.length||""}</small></h2>`+(entries.length?entries.map(e=>`<div class="time"${e.id?` data-open="${esc(e.id)}"`:e.occ?` data-occ="${esc(e.occ)}"`:""}><b>${esc(e.time||"–")}</b><div><span class="t">${esc(e.title)}</span><span class="meta"><span class="dot" style="background:${e.ol?"#3f7fd8":e.c||"var(--faint)"}"></span>${esc(e.sub)}</span></div></div>`).join(""):`<div class="empty">Heute ist nichts eingeplant. Zeit für einen großen Stein?</div>`)+
@@ -551,11 +566,11 @@ function renderTodos(){
   const keep=$("todoWho").value;$("todoWho").innerHTML=whoOpts(keep||ls.get("todoWho",""),"Für alle");
   const open=[...[...todos.values()].filter(t=>!t.done),...subtasks()].sort(byDue);
   const to=x=>x.sub?x.who:(x.to||"");const groups=[];
-  if(me)groups.push(["Für mich",open.filter(x=>to(x)===me),"Nichts zu tun – genieß es."]);
-  for(const id of peopleIds().filter(id=>id!==me))groups.push(["Für "+(first(names[id])||"Jemand"),open.filter(x=>to(x)===id),"Alles erledigt."]);
+  if(me)groups.push(["Für mich",open.filter(x=>to(x)===me),"Nichts zu tun – genieß es.",me]);
+  for(const id of peopleIds().filter(id=>id!==me))groups.push(["Für "+(first(nm(id))||"Jemand"),open.filter(x=>to(x)===id),"Alles erledigt.",id]);
   groups.push(["Für alle",open.filter(x=>!to(x)),"Keine offenen Aufgaben."]);
   const done=[...todos.values()].filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,20);
-  $("todoList").innerHTML=groups.map(([t,l,e])=>`<section class="panel glass"><h2>${esc(t)}<small>${l.length||""}</small></h2>${l.map(todoRow).join("")||`<div class="empty">${e}</div>`}</section>`).join("")+
+  $("todoList").innerHTML=groups.map(([t,l,e,pid])=>`<section class="panel glass"><h2>${pid?`<span class="dot" style="background:${colorOf(pid)};width:12px;height:12px"></span>`:""}${esc(t)}<small>${l.length||""}</small></h2>${l.map(todoRow).join("")||`<div class="empty">${e}</div>`}</section>`).join("")+
     `<section class="panel glass"><h2>Erledigt<small>${done.length||""}</small></h2>${done.map(todoRow).join("")||`<div class="empty">Abgehakte Aufgaben erscheinen hier.</div>`}${done.length?`<button type="button" class="btn s" id="clearDone" style="margin-top:10px">Erledigte entfernen</button>`:""}</section>`;
   $("clearDone")?.addEventListener("click",async()=>{const d=[...todos.values()].filter(t=>t.done);for(const t of d)await del("todos",t,false);toast(`${d.length} erledigte Aufgaben entfernt`)});
   clearTimeout(renderTodos.t);renderTodos.t=setTimeout(()=>{if(view()==="todos")ls.set("seenTodos",Date.now())},4000);
@@ -611,14 +626,15 @@ function renderWeek(){
     const tds=[...todos.values()].filter(x=>!x.done&&x.due===ds);
     const ols=olWeek.key===key?olWeek.events.filter(e=>e.day===ds):[];
     const ocs=occOn(ds);
-    const ent=[...ocs.map(o=>({time:o.time,html:`<div class="ent rt${o.skipped?" skip":""}" style="--c:${o.r.size?SIZES.find(s=>s.k===o.r.size)?.c:"var(--faint)"}" data-occ="${esc(o.r.id+"|"+ds)}"><small>${esc(o.time)}${o.end?"–"+esc(o.end):""}${o.skipped?" · entfällt":""}${o.r.who?" · "+esc(o.r.who===me?"ich":first(names[o.r.who])||""):""}</small>${esc(o.r.title)}</div>`})),...its.map(it=>({time:String(it.start).slice(11,16),html:`<div class="ent" style="--c:${SIZES.find(s=>s.k===it.size)?.c||"var(--faint)"}" data-open="${esc(it.id)}"><small>${esc(String(it.start).slice(11,16))}</small>${esc(it.title)}</div>`})),
+    const ent=[...ocs.map(o=>({time:o.time,html:`<div class="ent rt${o.skipped?" skip":""}" style="--c:${o.r.who?colorOf(o.r.who):o.r.size?SIZES.find(s=>s.k===o.r.size)?.c:"var(--faint)"}${o.r.who?`;--bg:${colorOf(o.r.who)}`:""}" data-occ="${esc(o.r.id+"|"+ds)}"><small>${esc(o.time)}${o.end?"–"+esc(o.end):""}${o.skipped?" · entfällt":""}${o.r.who?" · "+esc(o.r.who===me?"ich":first(nm(o.r.who))||""):""}</small>${esc(o.r.title)}</div>`})),...its.map(it=>({time:String(it.start).slice(11,16),html:`<div class="ent" style="--c:${SIZES.find(s=>s.k===it.size)?.c||"var(--faint)"}" data-open="${esc(it.id)}"><small>${esc(String(it.start).slice(11,16))}</small>${esc(it.title)}</div>`})),
       ...ols.map(e=>({time:e.time,html:`<div class="ent ol"><small>${esc(e.time||"ganztägig")} · Outlook</small>${esc(e.subject)}</div>`})),
-      ...tds.map(x=>({time:"99",html:`<div class="ent td" data-edit="${esc(x.id)}"><small>To-do${x.to?" · "+esc(pname(x.to)):""}</small>${esc(x.t)}</div>`}))].sort((a,b)=>(a.time||"").localeCompare(b.time||""));
+      ...tds.map(x=>({time:"99",html:`<div class="ent td" style="${x.to?`--c:${colorOf(x.to)};--bg:${colorOf(x.to)}`:""}" data-edit="${esc(x.id)}"><small>To-do${x.to?" · "+esc(pname(x.to)):""}</small>${esc(x.t)}</div>`}))].sort((a,b)=>(a.time||"").localeCompare(b.time||""));
     h+=`<section class="day glass${ds===t?" today":""}"><h3><span>${d.toLocaleDateString("de-AT",{weekday:"short"})}</span><b>${d.getDate()}</b></h3>${ent.map(e=>e.html).join("")}
       <div class="mealin"><input data-meal="${i}" value="${esc(md[i]||"")}" placeholder="Essen …" aria-label="Essen am ${esc(d.toLocaleDateString("de-AT",{weekday:"long"}))}"><button type="button" data-ingr="${i}" aria-label="Zutaten auf die Einkaufsliste" title="Zutaten auf die Einkaufsliste">${ICON.cart}</button></div></section>`}
   const rl=[...routines.values()].sort((a,b)=>(a.days?.[0]??9)-(b.days?.[0]??9)||(a.start||"").localeCompare(b.start||""));
-  $("routinePanel").innerHTML=`<h2>Standardtermine<small>${rl.length||""}</small></h2><p class="lead" style="margin:-4px 0 8px;font-size:14px">Wiederholen sich jede Woche. Einzelne Termine in der Woche antippen, um sie ausfallen zu lassen.</p>`+(rl.map(r=>`<div class="lrow rtrow" data-rt="${esc(r.id)}"><span class="dot" style="background:${r.size?SIZES.find(s=>s.k===r.size)?.c:"var(--faint)"};width:14px;height:14px"></span><span><b style="font-weight:600">${esc(r.title)}</b><span class="meta" style="margin:0">${esc(daysLabel(r.days))} · ${esc(r.start||"")}${r.end?"–"+esc(r.end):""}${r.who?" · "+esc(r.who===me?"ich":first(names[r.who])||""):""}</span></span><b aria-hidden="true">›</b></div>`).join("")||`<div class="empty">Noch keine – z. B. Kindergarten, Arbeit oder Tennistraining.</div>`)+`<button class="btn s" type="button" id="rtNew" style="margin-top:10px">+ Standardtermin</button>`;
+  $("routinePanel").innerHTML=`<h2>Standardtermine<small>${rl.length||""}</small></h2><p class="lead" style="margin:-4px 0 8px;font-size:14px">Wiederholen sich jede Woche. Einzelne Termine in der Woche antippen, um sie ausfallen zu lassen.</p>`+(rl.map(r=>`<div class="lrow rtrow" data-rt="${esc(r.id)}"><span class="dot" style="background:${r.who?colorOf(r.who):r.size?SIZES.find(s=>s.k===r.size)?.c:"var(--faint)"};width:14px;height:14px"></span><span><b style="font-weight:600">${esc(r.title)}</b><span class="meta" style="margin:0">${esc(daysLabel(r.days))} · ${esc(r.start||"")}${r.end?"–"+esc(r.end):""}${r.who?" · "+esc(r.who===me?"ich":first(nm(r.who))||""):""}</span></span><b aria-hidden="true">›</b></div>`).join("")||`<div class="empty">Noch keine – z. B. Kindergarten, Arbeit oder Tennistraining.</div>`)+`<button class="btn s" type="button" id="rtNew" style="margin-top:10px">+ Standardtermin</button>`;
   $("rtNew").onclick=()=>openRoutine(null);
+  $("fam").innerHTML=`<span class="lead">Familie</span>`+peopleIds().map(id=>`<button type="button" class="chip" data-person="${esc(id)}"><span class="dot" style="background:${colorOf(id)}"></span>${esc(first(nm(id))||"Jemand")}</button>`).join("")+`<button type="button" class="chip" data-person="" aria-label="Person hinzufügen">+ Person</button>`;
   $("days").innerHTML=h+(mcp&&olWeek.key!==key?`<div style="grid-column:1/-1"><button class="btn s" type="button" data-olload>Outlook-Termine dieser Woche anzeigen</button></div>`:olWeek.key===key&&olWeek.state==="err"?`<div style="grid-column:1/-1" class="err">${esc(olWeek.msg)}</div>`:"");
   if(mcp&&ls.get("olOk",false)&&olWeek.key!==key&&olWeek.state!=="loading")loadOutlook(weekOff);
 }
@@ -717,6 +733,17 @@ function openRoutine(id){
   $("rDel")?.addEventListener("click",()=>{dlg.close();del("routines",r)});
   dlg.showModal();if(!id)$("rTitle").focus();
 }
+function openPerson(id){
+  const isNew=!id,mem=isNew||isMember(id);const cur=isNew?{id:"m_"+newId(),name:"",color:PAL[(peopleIds().length)%PAL.length]}:{id,name:nm(id),color:colorOf(id)};editing={...cur};form.dataset.kind="person";
+  form.innerHTML=`${mem?`<input class="title" type="text" id="pName" value="${esc(cur.name)}" placeholder="Name, z. B. Lena" aria-label="Name">`:`<div class="title">${esc(nm(id)||"Jemand")}</div><p class="meta">Hat ein eigenes Konto – nur die Farbe lässt sich hier ändern.</p>`}
+  ${isNew?`<p class="lead" style="margin-top:6px">Für Familienmitglieder ohne eigenes Konto, z. B. die Kinder. Dann kann man ihnen Standardtermine und Aufgaben zuordnen.</p>`:""}
+  <label class="l">Farbe</label><div class="swatches" id="pSw">${PAL.map(c=>`<button type="button" style="--sw:${c}" data-c="${c}" aria-label="Farbe ${c}" aria-pressed="${c===cur.color}"></button>`).join("")}</div>
+  <div class="acts">${mem&&!isNew?`<button type="button" class="btn d" id="pDel">Entfernen</button>`:""}<span class="grow"></span><button type="button" class="btn" id="pCancel">Abbrechen</button><button class="btn p">Speichern</button></div>`;
+  $("pSw").onclick=ev=>{const b=ev.target.closest("[data-c]");if(!b)return;editing.color=b.dataset.c;for(const x of $("pSw").children)x.setAttribute("aria-pressed",x===b)};
+  $("pCancel").onclick=()=>dlg.close();
+  $("pDel")?.addEventListener("click",()=>{dlg.close();const old=settings;settings={...settings,members:members().filter(m=>m.id!==id)};saveSettings();render();toast(`${cur.name} entfernt`,{label:"Rückgängig",fn:()=>{settings={...settings,members:old.members};saveSettings();render()}})});
+  dlg.showModal();if(isNew)$("pName").focus();
+}
 function openOcc(id,ds){
   const r=routines.get(id);if(!r)return;const sk=(r.skip||[]).includes(ds);form.dataset.kind="occ";
   form.innerHTML=`<div class="title">${esc(r.title)}</div><p class="lead">${esc(fmtDay(ds,{weekday:"long"}))} · ${esc(r.start||"")}${r.end?"–"+esc(r.end):""}${sk?" · entfällt":""}</p>
@@ -751,6 +778,7 @@ form.addEventListener("submit",async ev=>{ev.preventDefault();const k=form.datas
     if(old&&!!old.priv!==nowPriv){await del("items",old,false);e.priv=nowPriv}await save("items",e)}
   else if(k==="todo"){const t={...editing,t:$("tText").value.trim()||editing.t,to:$("tWho").value,due:$("tDue").value,rep:$("tRep").value,note:$("tNote").value.trim()};if(t.rep&&!t.due)t.due=today();dlg.close();save("todos",t)}
   else if(k==="routine"){const e={...editing,title:$("rTitle").value.trim(),start:$("rStart").value,end:$("rEnd").value,who:$("rWho").value,size:$("rSize").value};if(!e.title){$("rTitle").focus();return}if(!e.days.length){toast("Bitte mindestens einen Tag wählen");return}if(e.end&&e.start&&e.end<=e.start)e.end="";delete e.example;dlg.close();save("routines",e);toast(`„${e.title}“ gespeichert – ${daysLabel(e.days)}`)}
+  else if(k==="person"){const e=editing;if(isMember(e.id)){const name=$("pName").value.trim();if(!name){$("pName").focus();return}const list=members().filter(m=>m.id!==e.id);const idx=members().findIndex(m=>m.id===e.id);const m={id:e.id,name,color:e.color};idx<0?list.push(m):list.splice(idx,0,m);settings={...settings,members:list}}else settings={...settings,colors:{...(settings.colors||{}),[e.id]:e.color}};dlg.close();saveSettings();render()}
   else if(k==="ingr"){const v=$("iText").value;dlg.close();addShop(v)}
   else dlg.close()});
 
@@ -767,6 +795,7 @@ document.addEventListener("click",ev=>{const t=ev.target;
   const ed=t.closest("[data-edit]");if(ed){openTodo(ed.dataset.edit);return}
   const oc=t.closest("[data-occ]");if(oc){const[id,ds]=oc.dataset.occ.split("|");openOcc(id,ds);return}
   const rt=t.closest("[data-rt]");if(rt){openRoutine(rt.dataset.rt);return}
+  const pe=t.closest("[data-person]");if(pe){openPerson(pe.dataset.person);return}
   const dt=t.closest("[data-deltodo]");if(dt){const x=todos.get(dt.dataset.deltodo);if(x)del("todos",x);return}
   const ds=t.closest("[data-delshop]");if(ds){const x=shop.get(ds.dataset.delshop);if(x)del("shop",x);return}
   const sg=t.closest("[data-sugg]");if(sg){addShop(sg.dataset.sugg);return}
@@ -848,14 +877,14 @@ function applyTodoSpeech(raw){
   if(jm){rep="weekly";t=t.replace(jm[0]," ").replace(new RegExp("\\s(?:am|bis)\\s+"+jm[1]+"\\b","i")," ");const n=WD.indexOf(jm[1].toLowerCase());due=addDays(today(),(n-new Date().getDay()+7)%7||7)}
   const wm=t.match(new RegExp("\\s(?:am|bis)\\s+("+WD.join("|")+")\\b","i"));
   if(wm){const n=WD.indexOf(wm[1].toLowerCase());const d=new Date();let k=(n-d.getDay()+7)%7||7;due=addDays(today(),k);t=t.replace(wm[0]," ")}
-  const people=peopleIds().map(id=>[id,id===me?["mich","mir"]:[(names[id]||"").split(/\s+/)[0].toLowerCase()].filter(Boolean)]);
+  const people=peopleIds().map(id=>[id,id===me?["mich","mir"]:[first(nm(id)).toLowerCase()].filter(Boolean)]);
   const pm=t.match(/\s(?:für|an)\s+([\wäöüß]+)/i);
   if(pm){const w=pm[1].toLowerCase();const hit=people.find(([,ns])=>ns.includes(w))||(w==="alle"?["",[]]:null);if(hit){who=hit[0];t=t.replace(pm[0]," ")}}
   if(who===null){const sm=t.match(/^\s*([\wäöüß]+)\s+(soll|sollte|muss|bitte)\s+/i);if(sm){const hit=people.find(([,ns])=>ns.includes(sm[1].toLowerCase()));if(hit){who=hit[0];t=t.replace(sm[0]," ")}}}
   t=t.replace(/\s+/g," ").trim().replace(/^bitte\s+/i,"");t=t.charAt(0).toUpperCase()+t.slice(1);
   $("todoText").value=t;if(who!==null)$("todoWho").value=who;if(due){$("todoDue").value=due;dueTxt()}if(rep)$("todoRep").value=rep;
 }
-async function resolveNames(){if(!user?.profiles)return;const ids=[...new Set([...[...shared.values()].map(i=>i.createdBy),...[...shop.values()].map(s=>s.by),...peopleIds()].filter(x=>x&&x!==me&&!(x in names)))];if(!ids.length)return;for(const id of ids)names[id]="";try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";render()}catch{}}
+async function resolveNames(){if(!user?.profiles)return;const ids=[...new Set([...[...shared.values()].map(i=>i.createdBy),...[...shop.values()].map(s=>s.by),...peopleIds()].filter(x=>x&&x!==me&&!isMember(x)&&!(x in names)))];if(!ids.length)return;for(const id of ids)names[id]="";try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";render()}catch{}}
 }
 </script>
 </body>
