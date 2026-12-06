@@ -191,6 +191,7 @@ public final class APIClient: @unchecked Sendable {
     // MARK: Intern
 
     private struct Empty: Codable {}
+    private struct ErrorBody: Decodable { let error: String }
 
     private func range(_ from: Date, _ to: Date) -> [URLQueryItem] {
         [URLQueryItem(name: "from", value: JSON.formatDate(from)), URLQueryItem(name: "to", value: JSON.formatDate(to))]
@@ -230,7 +231,6 @@ public final class APIClient: @unchecked Sendable {
         case 401:
             throw APIError.notAuthenticated
         default:
-            struct ErrorBody: Decodable { let error: String }
             let message = (try? JSONDecoder().decode(ErrorBody.self, from: data))?.error
                 ?? "Fehler \(response.statusCode)"
             throw APIError.http(status: response.statusCode, message: message)
