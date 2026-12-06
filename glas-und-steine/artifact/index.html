@@ -252,10 +252,10 @@ dialog::backdrop{background:rgba(8,20,22,.38);backdrop-filter:blur(6px)}
 .fig{min-height:260px}
 h1{font-size:34px}
 #todoForm{border-radius:24px;flex-wrap:wrap}
-#todoForm input:not([type]){flex:1 1 calc(100% - 60px);height:44px;order:0}
+#todoForm input:not([type]){flex:1 1 calc(100% - 112px);height:44px;order:0}
 #todoForm .go{order:1}
 #todoForm select,#todoForm .datepill{order:2;max-width:none;flex:1 1 0;padding:0 6px 0 10px;font-size:14px;height:40px}
-#todoForm select,#todoForm .datepill{width:0}
+#todoForm select,#todoForm .datepill{width:0;flex:1 1 28%}
 .two{grid-template-columns:minmax(0,1fr)}
 dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max-height:92dvh}
 .dlg{padding-bottom:calc(22px + var(--sab));max-height:92dvh}
@@ -279,7 +279,7 @@ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max
 
     <form class="bar glass" id="capForm" autocomplete="off">
       <input id="capText" placeholder="Neue Idee, Plan oder Vorhaben …" aria-label="Neue Idee">
-      <button type="button" class="round mic" id="micBtn" hidden aria-label="Diktieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="button" class="round mic" data-mic="capText" hidden aria-label="Idee diktieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="round go" aria-label="Idee speichern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
     </form>
 
@@ -307,7 +307,7 @@ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max
   <section id="v-todos" hidden>
     <form class="bar glass" id="todoForm" autocomplete="off">
       <input id="todoText" placeholder="Was ist zu tun?" aria-label="Neue Aufgabe">
-      <select id="todoWho" aria-label="Für wen?"></select>
+      <button type="button" class="round mic" data-mic="todoText" hidden aria-label="Aufgabe diktieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><select id="todoWho" aria-label="Für wen?"></select>
       <label class="datepill" id="todoDuePill"><span id="todoDueTxt">Datum</span><input type="date" id="todoDue" aria-label="Fällig am"></label>
       <select id="todoRep" aria-label="Wiederholen"><option value="">Einmal</option><option value="daily">Täglich</option><option value="weekly">Wöchentlich</option><option value="monthly">Monatlich</option><option value="yearly">Jährlich</option></select>
       <button class="round go" aria-label="Aufgabe hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
@@ -318,7 +318,7 @@ dialog{width:100%;max-width:none;margin:auto 0 0;border-radius:28px 28px 0 0;max
   <!-- Einkauf -->
   <section id="v-einkauf" hidden>
     <form class="bar glass" id="shopForm" autocomplete="off">
-      <input id="shopText" placeholder="Was fehlt? z. B. Milch, Brot, Äpfel" aria-label="Zur Einkaufsliste">
+      <input id="shopText" placeholder="Was fehlt? z. B. Milch, Brot, Äpfel" aria-label="Zur Einkaufsliste"><button type="button" class="round mic" data-mic="shopText" hidden aria-label="Einkauf diktieren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button class="round go" aria-label="Hinzufügen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
     </form>
     <div class="sugg" id="sugg"></div>
@@ -424,11 +424,12 @@ function errText(e,what){const c=e?.code;return c==="quota_exceeded"?"Speicher v
 
 /* ---------- Personen ---------- */
 function peopleIds(){const ids=new Set([me,...people.keys()]);for(const t of todos.values()){ids.add(t.from);ids.add(t.to)}for(const i of all())for(const c of i.checklist||[])ids.add(c.who);return[...ids].filter(Boolean)}
-const pname=id=>id===me?"mich":(names[id]||"Jemand");
+const first=n=>(n||"").split(/\s+/)[0];
+const pname=id=>id===me?"mich":(first(names[id])||"Jemand");
 const hue=id=>{let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))%360;return h};
 const initials=n=>(n||"?").split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase();
 const av=id=>id?`<span class="av" style="--h:${hue(id)}" title="${esc(id===me?(myName||"Ich"):names[id]||"Jemand")}">${esc(initials(id===me?(myName||"Ich"):names[id]||"?"))}</span>`:"";
-function whoOpts(sel,allLabel){return`<option value="">${allLabel}</option>`+peopleIds().map(id=>`<option value="${esc(id)}"${id===sel?" selected":""}>${id===me?"Mich":esc(names[id]||"Jemand")}</option>`).join("")}
+function whoOpts(sel,allLabel){return`<option value="">${allLabel}</option>`+peopleIds().map(id=>`<option value="${esc(id)}"${id===sel?" selected":""}>${id===me?"Mich":esc(first(names[id])||"Jemand")}</option>`).join("")}
 function subtasks(){const out=[];for(const it of all()){if(it.status==="done")continue;(it.checklist||[]).forEach((c,i)=>{if(!c.d)out.push({sub:true,item:it,i,t:c.t,who:c.who||"",due:it.due||""})})}return out}
 const forMe=x=>!x.done&&(x.sub?x.who===me:x.to===me);
 
@@ -536,7 +537,7 @@ function renderTodos(){
   const open=[...[...todos.values()].filter(t=>!t.done),...subtasks()].sort(byDue);
   const to=x=>x.sub?x.who:(x.to||"");const groups=[];
   if(me)groups.push(["Für mich",open.filter(x=>to(x)===me),"Nichts zu tun – genieß es."]);
-  for(const id of peopleIds().filter(id=>id!==me))groups.push(["Für "+(names[id]||"Jemand"),open.filter(x=>to(x)===id),"Alles erledigt."]);
+  for(const id of peopleIds().filter(id=>id!==me))groups.push(["Für "+(first(names[id])||"Jemand"),open.filter(x=>to(x)===id),"Alles erledigt."]);
   groups.push(["Für alle",open.filter(x=>!to(x)),"Keine offenen Aufgaben."]);
   const done=[...todos.values()].filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,20);
   $("todoList").innerHTML=groups.map(([t,l,e])=>`<section class="panel glass"><h2>${esc(t)}<small>${l.length||""}</small></h2>${l.map(todoRow).join("")||`<div class="empty">${e}</div>`}</section>`).join("")+
@@ -754,11 +755,7 @@ render();
   const c=window.claude;
   const[d,u,m,dict,desk]=await Promise.all(["db","user","mcp","dictation","desktop"].map(n=>c?.use?c.use(n).catch(()=>null):Promise.resolve(null)));
   db=d;user=u;mcp=m;
-  if(dict){const mb=$("micBtn");mb.hidden=false;let on=false;const ph=$("capText").placeholder;
-    dict.onFinal(({text})=>{$("capText").value=($("capText").value+" "+text).trim()});
-    dict.onPartial(({text})=>{$("capText").placeholder=text||"Ich höre zu …"});
-    dict.onState(({state})=>{on=state==="listening";mb.classList.toggle("on",on);if(!on)$("capText").placeholder=ph});
-    mb.onclick=()=>{if(on)dict.stop().catch(()=>{});else dict.start().catch(e=>{if(e?.code==="not_granted")mb.hidden=true})}}
+  if(dict)setupDictation(dict);
   if(desk?.install){try{const st=await desk.install.state();if(st==="available"){const b=document.createElement("button");b.className="btn s";b.type="button";b.textContent="Als Desktop-App installieren";b.onclick=()=>desk.install.request();$("status").after(b)}}catch{}}
   if(!db){local=true;setStatus("Nur auf diesem Gerät",true);render();return}
   shared=new Map();todos=new Map();shop=new Map();meals=new Map();
@@ -776,6 +773,36 @@ render();
   if(me)sub("data/users/"+me,s=>{priv=new Map(s.docs.map(x=>[x.id,{...x.data(),id:x.id,priv:true}]))});
   db.doc("settings/main").onSnapshot(s=>{settings=s.exists?{...s.data()}:{};fillFilters();render()},()=>{});
 })();
+function setupDictation(dict){
+  let target=null,on=false,heard="";const btns=[...document.querySelectorAll("[data-mic]")];const ph=new Map();
+  for(const b of btns){b.hidden=false;ph.set(b.dataset.mic,$(b.dataset.mic).placeholder);b.onclick=()=>{
+    if(on){dict.stop().catch(()=>{});return}
+    target=b.dataset.mic;heard="";dict.start().catch(e=>{if(e?.code==="not_granted"){btns.forEach(x=>x.hidden=true);toast("Mikrofon nicht freigegeben")}else toast("Diktieren geht gerade nicht")})}}
+  dict.onPartial(({text})=>{if(target)$(target).placeholder=text||"Ich höre zu …"});
+  dict.onFinal(({text})=>{if(!target||!text)return;heard=(heard+" "+text).trim();const el=$(target);
+    if(target==="shopText"){addShop(text.replace(/\s+(und|sowie|plus)\s+/gi,","));toast("Auf der Einkaufsliste: "+text)}
+    else if(target==="todoText"){applyTodoSpeech(heard)}
+    else el.value=(el.value+" "+text).trim()});
+  dict.onState(({state})=>{on=state==="listening"||state==="starting";for(const b of btns)b.classList.toggle("on",on&&b.dataset.mic===target);
+    if(!on&&target){$(target).placeholder=ph.get(target);$(target).focus()}});
+}
+function applyTodoSpeech(raw){
+  let t=" "+raw.trim()+" ",due="",rep="",who=null;
+  const rx=[[/\s(jeden tag|täglich)\b/i,()=>rep="daily"],[/\s(jede woche|wöchentlich)\b/i,()=>rep="weekly"],[/\s(jeden monat|monatlich)\b/i,()=>rep="monthly"],[/\s(jedes jahr|jährlich)\b/i,()=>rep="yearly"],
+    [/\s(bis\s+)?übermorgen\b/i,()=>due=addDays(today(),2)],[/\s(bis\s+)?morgen\b/i,()=>due=addDays(today(),1)],[/\s(bis\s+)?heute\b/i,()=>due=today()]];
+  const WD=["sonntag","montag","dienstag","mittwoch","donnerstag","freitag","samstag"];
+  for(const[r,f]of rx)if(r.test(t)){t=t.replace(r," ");f()}
+  const jm=t.match(new RegExp("\\s(?:jeden|immer am|immer)\\s+("+WD.join("|")+")\\b","i"));
+  if(jm){rep="weekly";t=t.replace(jm[0]," ").replace(new RegExp("\\s(?:am|bis)\\s+"+jm[1]+"\\b","i")," ");const n=WD.indexOf(jm[1].toLowerCase());due=addDays(today(),(n-new Date().getDay()+7)%7||7)}
+  const wm=t.match(new RegExp("\\s(?:am|bis)\\s+("+WD.join("|")+")\\b","i"));
+  if(wm){const n=WD.indexOf(wm[1].toLowerCase());const d=new Date();let k=(n-d.getDay()+7)%7||7;due=addDays(today(),k);t=t.replace(wm[0]," ")}
+  const people=peopleIds().map(id=>[id,id===me?["mich","mir"]:[(names[id]||"").split(/\s+/)[0].toLowerCase()].filter(Boolean)]);
+  const pm=t.match(/\s(?:für|an)\s+([\wäöüß]+)/i);
+  if(pm){const w=pm[1].toLowerCase();const hit=people.find(([,ns])=>ns.includes(w))||(w==="alle"?["",[]]:null);if(hit){who=hit[0];t=t.replace(pm[0]," ")}}
+  if(who===null){const sm=t.match(/^\s*([\wäöüß]+)\s+(soll|sollte|muss|bitte)\s+/i);if(sm){const hit=people.find(([,ns])=>ns.includes(sm[1].toLowerCase()));if(hit){who=hit[0];t=t.replace(sm[0]," ")}}}
+  t=t.replace(/\s+/g," ").trim().replace(/^bitte\s+/i,"");t=t.charAt(0).toUpperCase()+t.slice(1);
+  $("todoText").value=t;if(who!==null)$("todoWho").value=who;if(due){$("todoDue").value=due;dueTxt()}if(rep)$("todoRep").value=rep;
+}
 async function resolveNames(){if(!user?.profiles)return;const ids=[...new Set([...[...shared.values()].map(i=>i.createdBy),...[...shop.values()].map(s=>s.by),...peopleIds()].filter(x=>x&&x!==me&&!(x in names)))];if(!ids.length)return;for(const id of ids)names[id]="";try{const ps=await user.profiles(ids);for(const id of ids)names[id]=ps?.[id]?.name||"";render()}catch{}}
 }
 </script>
